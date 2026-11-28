@@ -423,6 +423,17 @@ function createPass() {
   openPass(p.id);
 }
 
+// Same check as the upload, on the logo already saved: an image is decoded once per logo, then remembered.
+const logoChecks = new Map();
+async function logoClearFromUrl(url) {
+  if (!logoChecks.has(url)) {
+    const img = new Image();
+    const loaded = await new Promise((r) => { img.onload = () => r(true); img.onerror = () => r(false); img.src = url; });
+    logoChecks.set(url, loaded ? logoClear(img) : false);
+  }
+  return logoChecks.get(url);
+}
+
 let currentPass = null, currentBlob = null;
 function openPass(id) {
   const p = (db.passes || []).find((x) => x.id === id);
@@ -433,6 +444,11 @@ function openPass(id) {
   const c = db.clients.find((x) => x.id === p.clientId) || {};
   const logo = db.config.logo ? `<img class="qr-logo" src="${esc(db.config.logo)}" alt="">` : '';
   $('pass-title').textContent = p.name;
+  // The white plate around the logo is only for logos without transparency; it comes off once we know.
+  if (db.config.logo) logoClearFromUrl(db.config.logo).then((clear) => {
+    const img = $('pass-body').querySelector('.qr-logo');
+    if (img && clear) img.classList.add('qr-logo-clear');
+  });
   $('pass-body').innerHTML = `
     <div class="pass-card">
       <div class="pass-qr">${qrSvg(passLink(p.code))}${logo}</div>
@@ -484,12 +500,17 @@ async function passImage(p) {
   if (db.config.logo) {
     const lg = new Image();
     await new Promise((r) => { lg.onload = r; lg.onerror = r; lg.src = db.config.logo; });
-    const ls = 100, lx = 380 - ls / 2, ly = 336 + qs / 2 - ls / 2, pad = 12;
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(lx - pad, ly - pad, ls + pad * 2, ls + pad * 2, 14);
-    else ctx.rect(lx - pad, ly - pad, ls + pad * 2, ls + pad * 2);
-    ctx.fill();
+    // A logo with a transparent background sits on the modules like a stamp: no white plate, so the code looks whole.
+    // An opaque one (a JPG, or a PNG saved on its sheet) still needs the plate, or it reads as a white square.
+    const ls = Math.round(qs * 0.3), lx = 380 - ls / 2, ly = 336 + qs / 2 - ls / 2;
+    if (!logoClear(lg)) {
+      const pad = Math.round(ls * 0.1);
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(lx - pad, ly - pad, ls + pad * 2, ls + pad * 2, 14);
+      else ctx.rect(lx - pad, ly - pad, ls + pad * 2, ls + pad * 2);
+      ctx.fill();
+    }
     ctx.drawImage(lg, lx, ly, ls, ls);
   }
   ctx.textAlign = 'center';

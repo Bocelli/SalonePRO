@@ -423,5 +423,7 @@ body[data-role="staff"] .owner-only, body:not([data-platform]) .platform-only { 
 .pin-state { margin-top: 12px; font-weight: 500; }
 #cfg-logo-img { width: 56px; height: 56px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 4px; }
 .pass-qr { position: relative; }
-.qr-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 22%; height: auto; background: #fff; padding: 5%; border-radius: 8px; }
+.qr-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 30%; height: auto; background: #fff; padding: 4%; border-radius: 8px; }
+/* Transparent logo: it goes straight on the modules, no plate. */
+.qr-logo-clear { background: none; padding: 0; border-radius: 0; }
 #cfg-logo { position: absolute; width: 1px; height: 1px; margin: -1px; opacity: 0; overflow: hidden; }
