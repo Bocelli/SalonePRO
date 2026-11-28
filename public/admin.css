@@ -417,3 +417,7 @@ body[data-role="staff"] .owner-only, body:not([data-platform]) .platform-only { 
   .row.pass .row-actions { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
   .row.pass .row-sub { display: block; line-height: 1.5; }
 }
+/* Schermi molto stretti (320px, iPhone SE prima serie): i pulsanti dell'appuntamento vanno a capo invece di uscire. */
+@media (max-width: 359px) {
+  .appt-side { flex-wrap: wrap; row-gap: 8px; }
+}
