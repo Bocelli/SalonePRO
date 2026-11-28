@@ -388,7 +388,7 @@ function renderPasses() {
     <div class="row pass${closed ? ' pass-closed' : ''}">
       <div class="row-main">
         <div class="row-title"><strong>${esc(p.name)}</strong>${badge}</div>
-        <span class="row-sub"><span>${esc(p.service)} · codice <strong>${esc(p.code)}</strong> · ${euro(p.price)} · dal ${esc(fmtDate(p.created))}</span></span>
+        <p class="muted small">${esc(p.service)} · codice <strong>${esc(p.code)}</strong> · ${euro(p.price)} · dal ${esc(fmtDate(p.created))}</p>
       </div>
       <div class="row-actions">
         <button class="btn btn-outline btn-sm" data-click="openPass" data-id="${p.id}"><i class="ph ph-identification-card" aria-hidden="true"></i>QR</button>
@@ -409,10 +409,10 @@ function createPass() {
   if (!c) return toast('Riapri la scheda cliente', 'error');
   const total = Number($('ps-total').value), price = Number($('ps-price').value || 0);
   const service = ($('ps-custom').value.trim() || $('ps-service').value || '').trim();
-  const name = $('ps-name').value.trim() || (service ? `${total} ${service}` : '');
   if (!service) return toast('Scegli il servizio dal listino o scrivilo a mano', 'error');
   if (!Number.isInteger(total) || total < 1 || total > 50) return toast('Le sedute vanno da 1 a 50', 'error');
-  if (!(price >= 0) || price > 100000) return toast('Controlla il prezzo pagato', 'error');
+  if (!(price >= 0)) return toast('Controlla il prezzo pagato', 'error');
+  const name = $('ps-name').value.trim() || `${total} ${service}`;
   let code = passCode();
   while ((db.passes || []).some((p) => p.code === code)) code = passCode();
   const p = { id: newId(), clientId: c.id, name, service, total, price, code, used: [], status: 'active', created: todayStr() };
@@ -531,19 +531,17 @@ function stampDone(on) {
   $('stamp-close').className = 'btn ' + (on ? 'btn-primary' : 'btn-outline');
 }
 function openStamp(id) {
-  const p = (db.passes || []).find((x) => x.id === id) || null;
-  stampPassId = p ? p.id : null;
-  const c = p ? db.clients.find((x) => x.id === p.clientId) : null;
+  const p = (db.passes || []).find((x) => x.id === id);
+  if (!p) return toast('Abbonamento non trovato', 'error');
+  stampPassId = p.id;
+  const c = db.clients.find((x) => x.id === p.clientId);
   $('stamp-code').value = '';
-  $('stamp-title').textContent = p ? 'Timbra: ' + p.name : 'Timbra un abbonamento';
-  $('stamp-info').textContent = p
-    ? `${c ? c.name + ' · ' : ''}${passUsed(p)} di ${p.total} sedute fatte.`
-    : 'Inquadra il QR dell\'abbonamento oppure scrivi il codice che trovi sotto il QR.';
-  stampDone(!!p && (passFull(p) || p.status === 'closed'));
+  $('stamp-title').textContent = 'Timbra: ' + p.name;
+  $('stamp-info').textContent = `${c ? c.name + ' · ' : ''}${passUsed(p)} di ${p.total} sedute fatte.`;
+  stampDone(passFull(p) || p.status === 'closed');
   stampSay('');
   $('stamp-scan').hidden = !canScan();
   openModal('stamp-modal');
-  setTimeout(() => $('stamp-code').focus(), 120);
 }
 function stopScan() {
   stampStream?.getTracks().forEach((t) => t.stop());
@@ -572,9 +570,9 @@ async function scanPass() {
 }
 function stampByCode() {
   const code = $('stamp-code').value.trim().toUpperCase();
-  if (!code) return stampSay('Scrivi il codice dell\'abbonamento.', true);
-  const p = (db.passes || []).find((x) => x.code === code) || (stampPassId ? (db.passes || []).find((x) => x.id === stampPassId) : null);
-  if (!p) return stampSay('Codice non trovato: controlla le lettere sotto il QR.', true);
+  // Opened from a client card the pass is already known: an empty field stamps that one, a typed code picks another.
+  const p = (db.passes || []).find(code ? (x) => x.code === code : (x) => x.id === stampPassId);
+  if (!p) return stampSay(code ? 'Codice non trovato: controlla le lettere sotto il QR.' : 'Abbonamento non trovato.', true);
   stampPassId = p.id;
   stampPass(p);
 }
@@ -599,8 +597,9 @@ function stampPass(p) {
   persist('passes', p).then((r) => r && toast(`Timbrata ${used + 1} di ${p.total}`));
   const left = Number(p.total) - (used + 1);
   stampDone(left === 0);
-  stampSay(left > 0 ? `Timbrata ${used + 1} di ${p.total}. Restano ${left} ${left === 1 ? 'seduta' : 'sedute'}.`
-    : `Timbrata ${used + 1} di ${p.total}: abbonamento finito! Puoi chiuderlo qui.`, false);
+  const done = `Timbrata ${used + 1} di ${p.total}: abbonamento finito! Puoi chiuderlo qui.`;
+  const rest = `Timbrata ${used + 1} di ${p.total}. ${left === 1 ? 'Resta 1 seduta.' : `Restano ${left} sedute.`}`;
+  stampSay(left ? rest : done, false);
   $('stamp-code').value = '';
   $('stamp-info').textContent = `${c.name} · ${used + 1} di ${p.total} sedute fatte.`;
   renderPasses();
@@ -642,7 +641,7 @@ Object.assign(actions.change, {
 Object.assign(actions.click, {
   createPass,
   openPass: (el) => openPass(Number(el.dataset.id)),
-  openStamp: (el) => openStamp(el.dataset.id ? Number(el.dataset.id) : null),
+  openStamp: (el) => openStamp(Number(el.dataset.id)),
   stampByCode, scanPass, closeStampPass: () => closePass(stampPassId),
   closePass: (el) => closePass(Number(el.dataset.id)),
   sharePassImage: () => sendPass('share'),
