@@ -120,19 +120,58 @@ function saveBirthday() {
   renderAll();
 }
 
-// Logo for the middle of the pass QR: square PNG, shrunk until it fits the config size limit.
+// Where the drawing sits on the uploaded file: the rest is empty sheet to cut away.
+// Without this a logo saved on a big white square reached the QR as a speck in the middle of a white badge.
+function logoBox(bmp) {
+  const probe = 160, k = Math.min(1, probe / Math.max(bmp.width, bmp.height));
+  const cv = Object.assign(document.createElement('canvas'), {
+    width: Math.max(1, Math.round(bmp.width * k)), height: Math.max(1, Math.round(bmp.height * k)),
+  });
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+  const px = ctx.getImageData(0, 0, cv.width, cv.height).data, bg = [px[0], px[1], px[2]];
+  let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+    const i = (y * cv.width + x) * 4;
+    if (Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]) < 60) continue;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  const fallback = { x: (bmp.width - Math.min(bmp.width, bmp.height)) / 2, y: (bmp.height - Math.min(bmp.width, bmp.height)) / 2, side: Math.min(bmp.width, bmp.height) };
+  if (x1 < x0 || y1 < y0) return fallback; // single-colour file: keep the old centre crop
+  // Square around the drawing with 6% air per side, kept inside the file.
+  const side = Math.min(Math.max(x1 - x0 + 1, y1 - y0 + 1) * 1.12 / k, bmp.width, bmp.height);
+  return {
+    x: Math.min(Math.max(((x0 + x1 + 1) / 2) / k - side / 2, 0), bmp.width - side),
+    y: Math.min(Math.max(((y0 + y1 + 1) / 2) / k - side / 2, 0), bmp.height - side),
+    side,
+  };
+}
+// White badge of the pass: near-white pixels of the logo go pure white, so an off-white sheet does not show as a grey square.
+function logoPng(bmp, box, size) {
+  const cv = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(bmp, box.x, box.y, box.side, box.side, 0, 0, size, size);
+  const img = ctx.getImageData(0, 0, size, size), d = img.data;
+  for (let i = 0; i < d.length; i += 4) if (d[i] > 238 && d[i + 1] > 238 && d[i + 2] > 238) d[i] = d[i + 1] = d[i + 2] = 255;
+  ctx.putImageData(img, 0, 0);
+  return cv.toDataURL('image/png');
+}
+// Logo for the middle of the pass QR: the emblem fills the square, then shrunk until it fits the config size limit.
 async function setLogo(input) {
   const file = input.files?.[0];
   input.value = '';
   if (!file) return;
   let bmp;
   try { bmp = await createImageBitmap(file); } catch { return toast('Scegli un PNG o un JPG', 'error'); }
-  const side = Math.min(bmp.width, bmp.height);
+  const box = logoBox(bmp);
   let url = '';
-  for (const size of [128, 96, 64]) {
-    const cv = Object.assign(document.createElement('canvas'), { width: size, height: size });
-    cv.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
-    url = cv.toDataURL('image/png');
+  for (const size of [160, 128, 96, 64]) {
+    url = logoPng(bmp, box, size);
     if (url.length <= 39000) break;
   }
   bmp.close();
