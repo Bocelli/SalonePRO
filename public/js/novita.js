@@ -1,6 +1,10 @@
 // ---------- Novità ----------
 // Newest first. Add an entry at every update: it pops up once on each device, then stays under "Novità".
 const NEWS = [
+  { v: '1.16', date: '28 novembre 2026', title: 'Compleanno e messaggi pronti per ogni cliente', items: [
+    ['ph-sparkle', "Nella scheda della cliente c'è il campo del compleanno. Nelle settimane intorno al giorno la trovi in \"Compleanni in arrivo\" (Schede clienti) con il messaggio di auguri già scritto e lo sconto che decidi tu in Impostazioni."],
+    ['ph-megaphone', "Dalla scheda cliente il pulsante \"Contatta\" apre il messaggio con i testi pronti: libero, auguri di compleanno, promemoria dell'appuntamento o richiamo. Puoi cambiare ogni parola prima di inviarlo."],
+  ] },
   { v: '1.15', date: '30 ottobre 2026', title: 'Un accesso per ogni collaboratore', items: [
     ['ph-user-plus', 'In Impostazioni, nel riquadro Collaboratori, crei un accesso per chi lavora con te: entra con la sua email e la sua password, usa agenda, clienti, listino e magazzino, ma non vede le impostazioni del salone.'],
     ['ph-lock-simple', "Nella schermata di accesso ora c'è anche l'email. Se entri con la password del salone, lascia l'email vuota: funziona come prima."],

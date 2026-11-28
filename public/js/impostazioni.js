@@ -75,6 +75,10 @@ function loadConfigUI() {
   $('cfg-close').value = c.closeTime || '19:00';
   $('cfg-slot').value = String(c.slotMinutes || 30);
   $('cfg-recall').value = String(c.recallWeeks ?? 6);
+  const bd = { enabled: true, days: 7, discount: 20, ...(c.birthday || {}) };
+  $('bd-enabled').checked = bd.enabled !== false;
+  $('bd-days').value = String(bd.days ?? 7);
+  $('bd-discount').value = String(bd.discount ?? 20);
   $('cfg-breaks').innerHTML = (c.breaks || []).map(rangeRow.breaks).join('');
   $('cfg-closures').innerHTML = (c.closures || []).filter((x) => x.to >= todayStr()).map(rangeRow.closures).join(''); // past closures drop out
   $('cfg-closed').innerHTML = DAYS.map(([d, l]) => `<label class="chip"><input type="checkbox" value="${d}" ${(c.closedDays || []).includes(d) ? 'checked' : ''}>${l}</label>`).join('');
@@ -99,6 +103,16 @@ function saveConfig() {
   });
   persist('config', { ...db.config, id: 1 }).then((r) => r && toast('Impostazioni salvate'));
   loadConfigUI();
+  renderAll();
+}
+
+// Birthday discount offered by the salon: how many days before/after and the percentage.
+function saveBirthday() {
+  const days = Number($('bd-days').value), discount = Number($('bd-discount').value);
+  if (!Number.isInteger(days) || days < 0 || days > 60) return toast('I giorni di validità vanno da 0 a 60', 'error');
+  if (!Number.isInteger(discount) || discount < 0 || discount > 100) return toast('Lo sconto va da 0 a 100%', 'error');
+  db.config.birthday = { enabled: $('bd-enabled').checked, days, discount };
+  persist('config', { ...db.config, id: 1 }).then((r) => r && toast('Compleanni salvati'));
   renderAll();
 }
 
@@ -561,3 +575,4 @@ Object.assign(actions.click, {
 actions.change.importBackup = (el, e) => importBackup(e);
 actions.change.saveNotifPrefs = saveNotifPrefs;
 actions.submit.addMember = (el, e) => addMember(e);
+actions.click.saveBirthday = saveBirthday;

@@ -97,6 +97,7 @@ function renderClients() {
           ${allergy ? `<span class="badge badge-danger"><i class="ph ph-warning" aria-hidden="true"></i>${esc(c.allergy)}</span>` : ''}
           ${c.gdprConsent ? `<span class="badge badge-ok"><i class="ph ph-shield-check" aria-hidden="true"></i>GDPR ${esc(fmtDate(c.gdprDate))}</span>` : '<span class="badge badge-warn"><i class="ph ph-shield-warning" aria-hidden="true"></i>Consenso GDPR mancante</span>'}
           ${c.source === 'web' ? '<span class="badge badge-accent"><i class="ph ph-globe-simple" aria-hidden="true"></i>Web</span>' : ''}
+          ${birthdayBadge(c)}
         </div>
         <p class="note formula"><i class="ph ph-palette" aria-hidden="true"></i><span>${esc(c.formula || 'Nessuna formula registrata')}</span></p>
       </div>
@@ -110,6 +111,7 @@ function renderClients() {
                     : empty('ph-users', 'Archivio vuoto', 'Registra la prima cliente qui sopra, o importa un file CSV. Le clienti che prenotano online vengono aggiunte da sole.'));
   updateClientBulk();
   renderRecall();
+  renderBirthdays();
 }
 
 function addClient() {
@@ -172,6 +174,61 @@ function markRecalled(id) {
   renderRecall();
 }
 
+// ---------- Compleanni ----------
+// The birthday lives in the client's card (a full date; only day and month are used). Around that day the client
+// shows up in "Compleanni in arrivo" with the message of wishes already written and the salon's discount.
+const BD_DEFAULT = { enabled: true, days: 7, discount: 20 };
+const bdCfg = () => ({ ...BD_DEFAULT, ...(db.config.birthday || {}) });
+const birthdayParts = (c) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c.birthday || '');
+  return m ? { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) } : null;
+};
+const birthdayLabel = (c) => {
+  const p = birthdayParts(c);
+  return p ? dayLabel(`${p.y}-${pad(p.m)}-${pad(p.d)}`, { day: 'numeric', month: 'long' }) : '';
+};
+// Days from today to the next recurrence (0 = today), or null when the card has no birthday.
+function daysToBirthday(c) {
+  const p = birthdayParts(c);
+  if (!p) return null;
+  const today = new Date(todayStr() + 'T12:00');
+  const next = new Date(today.getFullYear(), p.m - 1, p.d, 12);
+  if (localDate(next) < todayStr()) next.setFullYear(today.getFullYear() + 1);
+  return Math.round((next - today) / 864e5);
+}
+// Message of wishes with the salon's discount: the price in the agenda is never changed automatically.
+function birthdayText(c) {
+  const { enabled, days, discount } = bdCfg(), first = c.name.trim().split(/\s+/)[0], when = birthdayLabel(c);
+  if (!when) return `Ciao ${first}! Ti scriviamo da ${db.config.salonName}: `;
+  const off = enabled && discount ? ` Hai il ${discount}% di sconto su un servizio o un prodotto, valido da ${days} giorni prima a ${days} giorni dopo.` : '';
+  return `Ciao ${first}! ${cap(when)} è il tuo compleanno: tantissimi auguri da ${db.config.salonName}!${off} Ti aspettiamo!`;
+}
+function birthdayBadge(c) {
+  const { enabled, days } = bdCfg(), left = daysToBirthday(c);
+  if (!enabled || left === null || left > days) return '';
+  return `<span class="badge badge-accent"><i class="ph ph-sparkle" aria-hidden="true"></i>${left === 0 ? 'Compleanno oggi' : `Compleanno ${esc(birthdayLabel(c).replace(/ \d{4}$/, ''))}`}</span>`;
+}
+function renderBirthdays() {
+  const { enabled, days, discount } = bdCfg();
+  const list = enabled
+    ? db.clients.map((c) => ({ c, left: daysToBirthday(c) })).filter((x) => x.left !== null && x.left <= days).sort((a, b) => a.left - b.left)
+    : [];
+  $('birthdays').hidden = !list.length;
+  $('bd-count').textContent = list.length;
+  $('bd-hint').textContent = discount ? `Sconto ${discount}% valido ${days} giorni prima e dopo` : 'Solo auguri, senza sconto';
+  $('bd-list').innerHTML = list.map(({ c, left }) => `
+    <div class="row rem">
+      <span class="avatar" aria-hidden="true">${esc(initials(c.name))}</span>
+      <div class="row-main">
+        <div class="row-title"><button class="link" data-click="openClientCard" data-id="${c.id}">${esc(c.name)}</button></div>
+        <span class="row-sub">${esc(cap(birthdayLabel(c)))} · ${left === 0 ? 'oggi' : left === 1 ? 'domani' : `tra ${left} giorni`}${discount ? ` · sconto ${discount}%` : ''}</span>
+      </div>
+      <div class="row-actions">
+        ${c.phone ? `<button class="btn btn-outline btn-sm" data-click="contactClientBirthday" data-id="${c.id}"><i class="ph ph-sparkle" aria-hidden="true"></i>Auguri</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+
 // ---------- Scheda cliente ----------
 let cardPhotos = [], openPhotoItem = null;
 const cardId = () => Number($('cm-id').value);
@@ -191,6 +248,7 @@ function openClientCard(id) {
     <div><span class="metric-val num">${past[0] ? esc(fmtDate(past[0].date).slice(0, 6) + past[0].date.slice(2, 4)) : 'Mai'}</span><span class="metric-lbl">ultima visita</span></div>`;
   $('cm-name').value = c.name;
   $('cm-phone').value = c.phone || '';
+  $('cm-birthday').value = c.birthday || '';
   $('cm-allergy').value = c.allergy && c.allergy.toLowerCase() !== 'nessuna' ? c.allergy : '';
   $('cm-formula').value = c.formula || '';
   $('cm-notes').value = c.notes || '';
@@ -221,7 +279,8 @@ function saveClientCard() {
   if (!name) return toast('Inserisci il nome della cliente', 'error');
   if (allergy && !$('cm-health').checked) return toast('Per annotare allergie serve il consenso art. 9', 'error');
   Object.assign(c, {
-    name, phone: $('cm-phone').value.trim(), allergy: allergy || 'Nessuna', formula: $('cm-formula').value.trim(), notes: $('cm-notes').value.trim(),
+    name, phone: $('cm-phone').value.trim(), birthday: $('cm-birthday').value || '',
+    allergy: allergy || 'Nessuna', formula: $('cm-formula').value.trim(), notes: $('cm-notes').value.trim(),
     gdprConsent: gdpr, healthConsent: $('cm-health').checked, gdprDate: gdpr && !c.gdprConsent ? todayStr() : c.gdprDate,
   });
   persist('clients', c).then((r) => r && toast('Scheda salvata'));
@@ -314,6 +373,8 @@ Object.assign(actions.click, {
   openClientCard: (el) => openClientCard(Number(el.dataset.id)),
   deleteCardClient: () => deleteClient(cardId()),
   contactClient: (el) => openContact(Number(el.dataset.id)),
+  contactClientBirthday: (el) => openContact(Number(el.dataset.id), null, false, 'birthday'),
+  contactCardClient: () => openContact(cardId()),
   contactRecall: (el) => openContact(Number(el.dataset.id), null, true),
   markRecalled: (el) => markRecalled(Number(el.dataset.id)),
   openPhoto: (el) => openPhoto(Number(el.dataset.id)),

@@ -157,6 +157,13 @@
             <button class="btn btn-primary" data-click="addClient"><i class="ph ph-user-plus" aria-hidden="true"></i>Registra cliente</button>
           </div>
         </details>
+        <div class="panel" id="birthdays" hidden>
+          <div class="panel-head">
+            <h3 class="rem-title"><i class="ph ph-sparkle" aria-hidden="true"></i>Compleanni in arrivo <span class="badge badge-accent" id="bd-count"></span></h3>
+            <span class="muted small" id="bd-hint"></span>
+          </div>
+          <div id="bd-list"></div>
+        </div>
         <div class="panel" id="recall" hidden>
           <div class="panel-head">
             <h3 class="rem-title"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i>Da richiamare <span class="badge badge-warn" id="recall-count"></span></h3>
@@ -290,6 +297,19 @@
             <button class="btn btn-primary" data-click="saveConfig"><i class="ph ph-floppy-disk" aria-hidden="true"></i>Salva impostazioni</button>
             <button class="btn btn-ghost" data-click="openOnboarding"><i class="ph ph-magic-wand" aria-hidden="true"></i>Configurazione guidata</button>
           </div>
+        </div>
+
+        <div class="panel pad owner-only">
+          <h3>Compleanno delle clienti</h3>
+          <p class="muted">Il compleanno si segna nella scheda di ogni cliente. Nelle settimane intorno al giorno la trovi in "Compleanni in arrivo", con il messaggio di auguri già scritto: lo sconto qui sotto è solo un promemoria, il prezzo resta quello che scrivi in agenda.</p>
+          <div class="chips chips-free field-gap">
+            <label class="chip"><input type="checkbox" id="bd-enabled">Compleanni in evidenza</label>
+          </div>
+          <div class="form-grid field-gap">
+            <div class="field"><label for="bd-days">Giorni prima e dopo</label><input type="number" id="bd-days" min="0" max="60" step="1" inputmode="numeric"><span class="hint">L'avviso compare per questi giorni.</span></div>
+            <div class="field"><label for="bd-discount">Sconto (%)</label><input type="number" id="bd-discount" min="0" max="100" step="5" inputmode="numeric"><span class="hint">Solo nel messaggio di auguri; 0 per nessuno sconto.</span></div>
+          </div>
+          <div class="row-wrap"><button class="btn btn-primary" data-click="saveBirthday"><i class="ph ph-floppy-disk" aria-hidden="true"></i>Salva compleanni</button></div>
         </div>
 
         <div class="panel pad owner-only">
@@ -801,6 +821,13 @@
       <button class="btn-icon" data-click="closeModal" data-arg="contact-modal" aria-label="Chiudi"><i class="ph ph-x" aria-hidden="true"></i></button>
     </div>
     <p class="muted" id="contact-who"></p>
+    <span class="label">Testi pronti</span>
+    <div class="row-wrap" style="margin-top:6px">
+      <button class="btn btn-ghost btn-sm" data-click="contactPreset" data-arg="free"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Messaggio libero</button>
+      <button class="btn btn-ghost btn-sm" data-click="contactPreset" data-arg="birthday"><i class="ph ph-sparkle" aria-hidden="true"></i>Compleanno</button>
+      <button class="btn btn-ghost btn-sm" data-click="contactPreset" data-arg="reminder"><i class="ph ph-bell-ringing" aria-hidden="true"></i>Promemoria appuntamento</button>
+      <button class="btn btn-ghost btn-sm" data-click="contactPreset" data-arg="recall"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i>Da richiamare</button>
+    </div>
     <div class="field" style="margin-top:14px">
       <label for="contact-msg">Messaggio (puoi modificarlo prima di inviarlo)</label>
       <textarea id="contact-msg" rows="5"></textarea>
@@ -824,6 +851,7 @@
     <div class="form-grid">
       <div class="field"><label for="cm-name">Nome e cognome</label><input type="text" id="cm-name" autocomplete="off"></div>
       <div class="field"><label for="cm-phone">Telefono (WhatsApp / SMS)</label><input type="tel" id="cm-phone" autocomplete="off"></div>
+      <div class="field span-2"><label for="cm-birthday">Compleanno</label><input type="date" id="cm-birthday"><span class="hint">Giorno e mese servono per gli auguri; l'anno solo per sapere l'età.</span></div>
       <div class="field span-2"><label for="cm-allergy">Allergie / note cute</label><input type="text" id="cm-allergy" placeholder="Nessuna"></div>
       <div class="field span-2"><label for="cm-formula">Formula colore / note tecniche</label><textarea id="cm-formula" rows="2" placeholder="Es. 40g 6.0 + 20g 6.35 Ox 20 vol (35 min)"></textarea></div>
       <div class="field span-2"><label for="cm-notes">Note sulla cliente</label><textarea id="cm-notes" rows="2" placeholder="Preferenze, abitudini, cose da ricordare"></textarea></div>
@@ -839,6 +867,7 @@
     <div class="modal-foot">
       <button class="btn btn-danger" data-click="deleteCardClient"><i class="ph ph-trash" aria-hidden="true"></i>Elimina scheda</button>
       <span class="foot-gap"></span>
+      <button class="btn btn-outline" data-click="contactCardClient"><i class="ph ph-megaphone" aria-hidden="true"></i>Contatta</button>
       <button class="btn btn-outline" data-click="closeModal" data-arg="cli-modal">Annulla</button>
       <button class="btn btn-primary" data-click="saveClientCard"><i class="ph ph-check" aria-hidden="true"></i>Salva</button>
     </div>

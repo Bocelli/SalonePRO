@@ -16,6 +16,8 @@ export const DEFAULT_CONFIG = {
   },
   // Push notifications on the salon's own devices.
   notifications: { bookings: true, morning: true },
+  // Birthday of each client (set in her card): a discount around the day, offered by the salon.
+  birthday: { enabled: true, days: 7, discount: 20 },
 };
 // Older configs saved before a section existed get its defaults, field by field.
 export const smsConfig = (config) => ({ ...DEFAULT_CONFIG.sms, ...config.sms });
@@ -177,6 +179,13 @@ export function checkConfig(c) {
       || ['confirmMsg', 'reminderMsg'].some((k) => s[k] !== undefined && (typeof s[k] !== 'string' || s[k].length > 480))))
     || (n !== undefined && (typeof n !== 'object' || !n || !bools(n, ['bookings', 'morning'])))) {
     fail(400, 'Impostazioni non valide (SMS o notifiche)');
+  }
+  // Birthday discount: percent off (0-100) valid `days` before and after the day.
+  const bd = c.birthday;
+  if (bd !== undefined && (typeof bd !== 'object' || !bd || !bools(bd, ['enabled'])
+    || (bd.days !== undefined && (!Number.isInteger(bd.days) || bd.days < 0 || bd.days > 60))
+    || (bd.discount !== undefined && (!Number.isInteger(bd.discount) || bd.discount < 0 || bd.discount > 100)))) {
+    fail(400, 'Impostazioni non valide (sconto compleanno)');
   }
   return c;
 }
