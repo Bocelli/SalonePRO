@@ -604,6 +604,18 @@ function closePass(id) {
   renderPasses();
   if (currentPass?.id === p.id) closeModal('pass-modal');
 }
+// Removing a pass for good: a wrong one, or two created by mistake. The visits it already stamped stay in the agenda.
+function deletePass() {
+  const p = currentPass;
+  if (!p) return;
+  if (!confirm(`Eliminare l'abbonamento "${p.name}"? Il QR smette di funzionare. Le visite già timbrate restano in agenda.`)) return;
+  db.passes = (db.passes || []).filter((x) => x.id !== p.id);
+  drop('passes', p.id);
+  currentPass = null; currentBlob = null;
+  closeModal('pass-modal');
+  renderPasses();
+  toast('Abbonamento eliminato');
+}
 // ---------- Actions (data-click & co. in index.html and in the templates above, see common.js) ----------
 Object.assign(actions.click, {
   addClient, toggleNoPhone, exportClientsCsv, deleteSelectedClients, saveClientCard, closePhoto, deletePhoto,
@@ -629,6 +641,7 @@ Object.assign(actions.click, {
   openStamp: (el) => openStamp(Number(el.dataset.id)),
   stampByCode, closeStampPass: () => closePass(stampPassId),
   closePass: (el) => closePass(Number(el.dataset.id)),
+  deletePass,
   sharePassImage: () => sendPass('share'),
   downloadPassImage: () => sendPass('download'),
 });
