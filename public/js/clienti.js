@@ -459,7 +459,7 @@ const fitText = (ctx, text, max) => { let t = String(text || ''); while (t.lengt
 async function passImage(p) {
   // The card is white for WhatsApp and for printing, so it keeps the light palette even when the app is on dark.
   const ink = '#18181b', muted = '#5f5f67', accent = '#b02a5b', soft = '#fbe9f0';
-  const c = db.clients.find((x) => x.id === p.clientId) || {}, used = passUsed(p);
+  const c = db.clients.find((x) => x.id === p.clientId) || {};
   const cv = Object.assign(document.createElement('canvas'), { width: 760, height: 1080 }), ctx = cv.getContext('2d');
   const font = (weight, size) => `${weight} ${size}px Geist, system-ui, sans-serif`;
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 760, 1080);
@@ -473,18 +473,18 @@ async function passImage(p) {
   ctx.fillText(fitText(ctx, c.name || 'Cliente', 664), 48, 214);
   ctx.fillStyle = muted; ctx.font = font(400, 25);
   ctx.fillText(fitText(ctx, p.service, 664), 48, 254);
-  ctx.fillStyle = ink; ctx.font = font(500, 23);
-  ctx.fillText(`${used} di ${p.total} sedute fatte${p.status === 'closed' ? ' · chiuso' : ''}`, 48, 298);
+  // No session count on the image: the card is printed or forwarded once, so a number baked into it would be wrong by the next visit.
+  // The count stays where it updates itself: the pass card on screen and the client's stamp page.
   // onload instead of img.decode(): on Chrome the decode promise of a detached data: GIF never settles.
   const img = new Image();
   await new Promise((r) => { img.onload = r; img.onerror = r; img.src = makeQr(passLink(p.code)).createDataURL(16, 2); });
   const qs = 440, qx = (760 - qs) / 2;
-  ctx.strokeStyle = '#e4e4e7'; ctx.lineWidth = 2; ctx.strokeRect(qx - 16, 348, qs + 32, qs + 32);
-  ctx.drawImage(img, qx, 364, qs, qs);
+  ctx.strokeStyle = '#e4e4e7'; ctx.lineWidth = 2; ctx.strokeRect(qx - 16, 320, qs + 32, qs + 32);
+  ctx.drawImage(img, qx, 336, qs, qs);
   if (db.config.logo) {
     const lg = new Image();
     await new Promise((r) => { lg.onload = r; lg.onerror = r; lg.src = db.config.logo; });
-    const ls = 100, lx = 380 - ls / 2, ly = 364 + qs / 2 - ls / 2, pad = 12;
+    const ls = 100, lx = 380 - ls / 2, ly = 336 + qs / 2 - ls / 2, pad = 12;
     ctx.fillStyle = '#fff';
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(lx - pad, ly - pad, ls + pad * 2, ls + pad * 2, 14);
