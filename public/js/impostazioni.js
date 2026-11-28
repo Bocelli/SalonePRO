@@ -162,6 +162,17 @@ function logoBox(bmp, clear) {
     side,
   };
 }
+// A PNG that already comes with transparency has been framed by whoever drew it: shrinking it as it is keeps its
+// balance (the emblem in the middle). Cropping it to the ink would pull it off centre, because the arc of text and the
+// bamboo are not symmetric around the emblem.
+function logoAsIs(bmp, size) {
+  const cv = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  const k = Math.min(size / bmp.width, size / bmp.height);
+  ctx.drawImage(bmp, (size - bmp.width * k) / 2, (size - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
+  return cv.toDataURL('image/png');
+}
 // White badge of the pass: near-white pixels of the logo go pure white, so an off-white sheet does not show as a grey square.
 function logoPng(bmp, box, size, clear) {
   const cv = Object.assign(document.createElement('canvas'), { width: size, height: size });
@@ -187,7 +198,7 @@ async function setLogo(input) {
   let url = '';
   // 200px: the logo is drawn at 150px on the pass image, so a smaller file would come out soft, and the ring of text needs the pixels.
   for (const size of [200, 180, 160, 128, 96, 64]) {
-    url = logoPng(bmp, box, size, clear);
+    url = clear ? logoAsIs(bmp, size) : logoPng(bmp, box, size, clear);
     if (url.length <= 65000) break;
   }
   bmp.close();
