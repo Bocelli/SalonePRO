@@ -1,6 +1,10 @@
 // ---------- Novità ----------
 // Newest first. Add an entry at every update: it pops up once on each device, then stays under "Novità".
 const NEWS = [
+  { v: '1.18', date: '28 novembre 2026', title: 'Il logo del salone al centro del QR', items: [
+    ['ph-identification-card', "In Impostazioni, nel riquadro \"Dati del salone e orari\", carichi il logo del salone: compare al centro del QR degli abbonamenti, sia in quello a schermo sia nell'immagine che mandi alla cliente."],
+    ['ph-check-circle', 'Il codice a sei lettere resta scritto sotto, quindi si timbra lo stesso anche se il telefono non riesce a leggere il QR.'],
+  ] },
   { v: '1.17', date: '28 novembre 2026', title: 'Abbonamenti con QR e timbrature', items: [
     ['ph-scissors', "Nella scheda della cliente crei un abbonamento: quante sedute, quale servizio (dal listino o scritto a mano) e quanto è stato pagato. Ogni abbonamento ha il suo QR e un codice da mostrare in salone."],
     ['ph-identification-card', "Il QR lo mandi alla cliente su WhatsApp come immagine (o lo stampi). Sotto c'è sempre il codice a sei lettere: in salone si può anche solo leggere quello."],

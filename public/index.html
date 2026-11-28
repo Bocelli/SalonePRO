@@ -293,6 +293,16 @@
             <div class="days" id="cfg-closed"></div>
             <span class="hint" style="margin-top:2px">Questi giorni non sono prenotabili online.</span>
           </div>
+          <div class="field" style="margin-top:18px">
+            <label for="cfg-logo">Logo nel centro del QR</label>
+            <div class="logo-row">
+              <img id="cfg-logo-img" alt="Logo del salone" hidden>
+              <label class="btn btn-outline btn-sm" for="cfg-logo"><i class="ph ph-upload-simple" aria-hidden="true"></i>Scegli il logo</label>
+              <input type="file" id="cfg-logo" accept="image/png,image/jpeg" data-change="setLogo">
+              <button class="btn btn-ghost btn-sm" id="cfg-logo-clear" data-click="clearLogo" hidden><i class="ph ph-trash" aria-hidden="true"></i>Togli</button>
+            </div>
+            <span class="hint">Meglio un PNG quadrato con lo sfondo trasparente: finisce al centro del QR degli abbonamenti, rimpicciolito.</span>
+          </div>
           <div class="row-wrap">
             <button class="btn btn-primary" data-click="saveConfig"><i class="ph ph-floppy-disk" aria-hidden="true"></i>Salva impostazioni</button>
             <button class="btn btn-ghost" data-click="openOnboarding"><i class="ph ph-magic-wand" aria-hidden="true"></i>Configurazione guidata</button>

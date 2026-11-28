@@ -109,6 +109,9 @@ test('settings are validated before reaching the public page', async () => {
   const bad = { ...(await call(data, { cookie })).body.config, openTime: '<img src=x onerror=alert(1)>' };
   assert.equal((await call(data, { method: 'PUT', cookie, body: { col: 'config', item: bad } })).status, 400);
   assert.equal((await call(data, { method: 'POST', cookie, body: { config: { closedDays: [9] } } })).status, 400);
+  const cfg = (await call(data, { cookie })).body.config;
+  assert.equal((await call(data, { method: 'PUT', cookie, body: { col: 'config', item: { ...cfg, logo: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' } } })).status, 400);
+  assert.equal((await call(data, { method: 'PUT', cookie, body: { col: 'config', item: { ...cfg, logo: 'data:image/png;base64,iVBORw0KGgo=' } } })).status, 200);
 });
 
 test('login: 5 wrong passwords per IP, then blocked for 15 minutes', async () => {

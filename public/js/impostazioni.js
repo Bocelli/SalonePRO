@@ -83,6 +83,9 @@ function loadConfigUI() {
   $('cfg-closures').innerHTML = (c.closures || []).filter((x) => x.to >= todayStr()).map(rangeRow.closures).join(''); // past closures drop out
   $('cfg-closed').innerHTML = DAYS.map(([d, l]) => `<label class="chip"><input type="checkbox" value="${d}" ${(c.closedDays || []).includes(d) ? 'checked' : ''}>${l}</label>`).join('');
   $('brand-salon').textContent = c.salonName || '';
+  $('cfg-logo-img').hidden = !c.logo;
+  $('cfg-logo-img').src = c.logo || '';
+  $('cfg-logo-clear').hidden = !c.logo;
   loadNotifyForm();
 }
 
@@ -113,6 +116,35 @@ function saveBirthday() {
   if (!Number.isInteger(discount) || discount < 0 || discount > 100) return toast('Lo sconto va da 0 a 100%', 'error');
   db.config.birthday = { enabled: $('bd-enabled').checked, days, discount };
   persist('config', { ...db.config, id: 1 }).then((r) => r && toast('Compleanni salvati'));
+  renderAll();
+}
+
+// Logo for the middle of the pass QR: square PNG, shrunk until it fits the config size limit.
+async function setLogo(input) {
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { return toast('Scegli un PNG o un JPG', 'error'); }
+  const side = Math.min(bmp.width, bmp.height);
+  let url = '';
+  for (const size of [128, 96, 64]) {
+    const cv = Object.assign(document.createElement('canvas'), { width: size, height: size });
+    cv.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+    url = cv.toDataURL('image/png');
+    if (url.length <= 39000) break;
+  }
+  bmp.close();
+  if (url.length > 39000) return toast('Il logo è troppo pesante: usane uno più semplice', 'error');
+  db.config.logo = url;
+  persist('config', { ...db.config, id: 1 }).then((r) => r && toast('Logo salvato'));
+  loadConfigUI();
+  renderAll();
+}
+function clearLogo() {
+  delete db.config.logo;
+  persist('config', { ...db.config, id: 1 }).then((r) => r && toast('Logo tolto'));
+  loadConfigUI();
   renderAll();
 }
 
@@ -576,3 +608,5 @@ actions.change.importBackup = (el, e) => importBackup(e);
 actions.change.saveNotifPrefs = saveNotifPrefs;
 actions.submit.addMember = (el, e) => addMember(e);
 actions.click.saveBirthday = saveBirthday;
+actions.change.setLogo = setLogo;
+actions.click.clearLogo = clearLogo;

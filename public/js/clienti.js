@@ -431,10 +431,11 @@ function openPass(id) {
   currentBlob = null;
   passImage(p).then((b) => { if (currentPass?.id === p.id) currentBlob = b; }).catch(() => {});
   const c = db.clients.find((x) => x.id === p.clientId) || {};
+  const logo = db.config.logo ? `<img class="qr-logo" src="${esc(db.config.logo)}" alt="">` : '';
   $('pass-title').textContent = p.name;
   $('pass-body').innerHTML = `
     <div class="pass-card">
-      <div class="pass-qr">${qrSvg(p.code)}</div>
+      <div class="pass-qr">${qrSvg(p.code)}${logo}</div>
       <div class="pass-details">
         <p class="muted small">${esc(c.name || '')}</p>
         <p><strong>${esc(p.service)}</strong></p>
@@ -447,7 +448,8 @@ function openPass(id) {
 }
 
 // QR: text under the QR is the same code, so a phone that cannot scan it can still read it out loud.
-function makeQr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q; }
+// Livello H: corregge fino al 30%, quindi il logo al centro non rompe il codice.
+function makeQr(text) { const q = qrcode(0, 'H'); q.addData(text); q.make(); return q; }
 const qrSvg = (text) => makeQr(text).createSvgTag(4, 2);
 const fitText = (ctx, text, max) => { let t = String(text || ''); while (t.length > 1 && ctx.measureText(t).width > max) t = t.slice(0, -1); return t; };
 
@@ -477,6 +479,17 @@ async function passImage(p) {
   const qs = 440, qx = (760 - qs) / 2;
   ctx.strokeStyle = '#e4e4e7'; ctx.lineWidth = 2; ctx.strokeRect(qx - 16, 348, qs + 32, qs + 32);
   ctx.drawImage(img, qx, 364, qs, qs);
+  if (db.config.logo) {
+    const lg = new Image();
+    await new Promise((r) => { lg.onload = r; lg.onerror = r; lg.src = db.config.logo; });
+    const ls = 100, lx = 380 - ls / 2, ly = 364 + qs / 2 - ls / 2, pad = 12;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(lx - pad, ly - pad, ls + pad * 2, ls + pad * 2, 14);
+    else ctx.rect(lx - pad, ly - pad, ls + pad * 2, ls + pad * 2);
+    ctx.fill();
+    ctx.drawImage(lg, lx, ly, ls, ls);
+  }
   ctx.textAlign = 'center';
   ctx.fillStyle = ink; ctx.font = '600 44px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillText(p.code.split('').join(' '), 380, 898);
