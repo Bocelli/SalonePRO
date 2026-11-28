@@ -87,6 +87,7 @@ function loadConfigUI() {
   $('cfg-logo-img').src = c.logo || '';
   $('cfg-logo-clear').hidden = !c.logo;
   loadNotifyForm();
+  renderPin();
 }
 
 function saveConfig() {
@@ -146,6 +147,31 @@ function clearLogo() {
   persist('config', { ...db.config, id: 1 }).then((r) => r && toast('Logo tolto'));
   loadConfigUI();
   renderAll();
+}
+
+// PIN per timbrare il QR degli abbonamenti: sta nei segreti del server, non nei dati dell'app, quindi qui si
+// conosce solo se c'è o no.
+function renderPin() {
+  if (db.account?.role !== 'owner') return;
+  api('GET', '/api/stamp').then((r) => {
+    $('pin-state').textContent = r.pin
+      ? 'PIN attivo: chi inquadra il QR lo deve inserire per timbrare.'
+      : 'Nessun PIN: il QR non timbra. Scegline uno qui sotto, di 4 cifre.';
+    $('pin-clear').hidden = !r.pin;
+  }).catch(() => { $('pin-state').textContent = ''; });
+}
+function savePin() {
+  const pin = $('cfg-pin').value.replace(/\D/g, '');
+  if (!/^\d{4}$/.test(pin)) return toast('Il PIN è di 4 cifre', 'error');
+  api('PUT', '/api/stamp', { pin }).then(() => {
+    $('cfg-pin').value = '';
+    toast('PIN salvato');
+    renderPin();
+  }).catch((e) => toast(e.message, 'error'));
+}
+function clearPin() {
+  if (!confirm('Togliere il PIN? Il QR degli abbonamenti smetterà di timbrare: le sedute le registri tu dal gestionale.')) return;
+  api('DELETE', '/api/stamp').then(() => { toast('PIN tolto'); renderPin(); }).catch((e) => toast(e.message, 'error'));
 }
 
 // ---------- Configurazione guidata (prima installazione) ----------
@@ -610,3 +636,5 @@ actions.submit.addMember = (el, e) => addMember(e);
 actions.click.saveBirthday = saveBirthday;
 actions.change.setLogo = setLogo;
 actions.click.clearLogo = clearLogo;
+actions.click.savePin = savePin;
+actions.click.clearPin = clearPin;

@@ -310,6 +310,22 @@
         </div>
 
         <div class="panel pad owner-only">
+          <h3>PIN per timbrare gli abbonamenti</h3>
+          <p class="muted">La cliente inquadra il QR dell'abbonamento e inserisce questo PIN: la seduta viene timbrata senza aprire il gestionale. È un PIN solo per tutto il salone, diverso dalla password.</p>
+          <p class="small pin-state" id="pin-state"></p>
+          <div class="field" style="margin-top:14px">
+            <label for="cfg-pin">PIN di 4 cifre</label>
+            <input type="password" id="cfg-pin" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password" class="pin-input">
+            <span class="hint">Meglio non 1111 o 1234: è il codice che la cliente mette davanti a te.</span>
+          </div>
+          <div class="row-wrap">
+            <button class="btn btn-primary" data-click="savePin"><i class="ph ph-floppy-disk" aria-hidden="true"></i>Salva PIN</button>
+            <button class="btn btn-ghost" id="pin-clear" data-click="clearPin" hidden><i class="ph ph-trash" aria-hidden="true"></i>Togli il PIN</button>
+          </div>
+          <span class="hint">Senza PIN il QR non timbra: le sedute le registri tu dal gestionale, come ora.</span>
+        </div>
+
+        <div class="panel pad owner-only">
           <h3>Compleanno delle clienti</h3>
           <p class="muted">Il compleanno si segna nella scheda di ogni cliente. Nelle settimane intorno al giorno la trovi in "Compleanni in arrivo", con il messaggio di auguri già scritto: lo sconto qui sotto è solo un promemoria, il prezzo resta quello che scrivi in agenda.</p>
           <div class="chips chips-free field-gap">
@@ -927,10 +943,8 @@
       <input type="text" id="stamp-code" maxlength="8" autocomplete="off" spellcheck="false" placeholder="Es. K7M2QP" data-input="stampCodeInput">
     </div>
     <p id="stamp-result" class="small" role="status"></p>
-    <video id="stamp-video" playsinline muted hidden></video>
     <div class="modal-foot">
       <button class="btn btn-outline" id="stamp-close" data-click="closeStampPass" hidden><i class="ph ph-check-circle" aria-hidden="true"></i>Chiudi abbonamento</button>
-      <button class="btn btn-outline" id="stamp-scan" data-click="scanPass" hidden><i class="ph ph-camera-plus" aria-hidden="true"></i>Inquadra il QR</button>
       <button class="btn btn-primary" id="stamp-go" data-click="stampByCode"><i class="ph ph-check" aria-hidden="true"></i>Timbra</button>
     </div>
   </div>

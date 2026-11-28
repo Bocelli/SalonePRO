@@ -23,6 +23,7 @@ I dati di PGlite sono in memoria: a ogni riavvio del server vanno ricaricati col
 | `_lib.js` | `handle`, `fail`, `db`, `requireAdmin`, sessione e cookie (`sessionEpoch`, `linkQuery`), `COLS`, `DEFAULT_CONFIG`, `checkConfig`, migrazioni dello schema |
 | `data.js` | GET completo, PUT (uno o `items`), DELETE (uno o `ids`), POST = ripristino backup |
 | `public.js` | dati del salone e prenotazione pubblica; `calendar.js` = feed `.ics`; `cron.js` = promemoria giornalieri |
+| `stamp.js` | timbratura dal QR: PIN del salone (hash scrypt nella riga `secret`, mai nel carico dei dati), cookie `sp_stamp` di 30 giorni, la seduta diventa una visita a prezzo zero. GET pubblico senza PIN = `{salon, pin, trusted}`; PUT/DELETE = il titolare imposta o toglie il PIN |
 | `login.js` `signup.js` `team.js` | accesso (password del salone o email+password del collaboratore), creazione salone (pubblica), collaboratori |
 | `notify.js` `_notify.js` | SMS (Comandi Rapidi iPhone/Android), push web, registro invii — **non toccare senza richiesta esplicita** |
 | `admin.js` | pannello dei saloni per chi gestisce la piattaforma |
@@ -37,6 +38,7 @@ I dati di PGlite sono in memoria: a ogni riavvio del server vanno ricaricati col
 | `js/api-sync.js` | `api()`, `persist()` (coda offline), `reload`, `login`/`signup`/`logout`, notifiche di prenotazione nuova |
 | `js/agenda.js` | viste giorno/settimana/mese, `renderAgenda`, `openApptModal`, `openContact`, `contactPreset`, promemoria, `nowHHMM` |
 | `js/clienti.js` | schede clienti, foto (`shrink`, `addPhotos`), `renderBirthdays`, abbonamenti (`renderPasses`, `createPass`, `openPass`, `openStamp`, `stampPass`, `closePass`), `openClientCard` |
+| `timbra.html` `timbra.css` `timbra.js` | pagina pubblica `/timbra/<codice>` (rewrite in `vercel.json`), quella che apre il QR degli abbonamenti: 4 caselle per il PIN, poi il timbro. Prima del PIN il server non manda nessun dato della cliente |
 | `js/listino.js` | servizi e cartelle (`renderServices`, `saveServiceEdit`) |
 | `js/magazzino.js` | `renderInventory`, `addProduct`, `changeQty` |
 | `js/impostazioni.js` | `loadConfigUI`/`saveConfig`, `saveBirthday`, SMS e push (`saveNotifPrefs`, `enablePush`), backup, account, collaboratori, saloni |

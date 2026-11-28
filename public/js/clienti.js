@@ -435,20 +435,22 @@ function openPass(id) {
   $('pass-title').textContent = p.name;
   $('pass-body').innerHTML = `
     <div class="pass-card">
-      <div class="pass-qr">${qrSvg(p.code)}${logo}</div>
+      <div class="pass-qr">${qrSvg(passLink(p.code))}${logo}</div>
       <div class="pass-details">
         <p class="muted small">${esc(c.name || '')}</p>
         <p><strong>${esc(p.service)}</strong></p>
         <p class="muted small">${passUsed(p)} di ${p.total} sedute fatte${p.status === 'closed' ? ' · chiuso' : ''}</p>
         <p class="pass-code num">${esc(p.code)}</p>
-        <p class="muted small">Il QR e il codice qui sotto bastano per timbrare in salone: ogni seduta viene registrata come visita a prezzo zero.</p>
+        <p class="muted small">La cliente inquadra il QR con la fotocamera e timbra da sola col PIN del salone: ogni seduta finisce in agenda come visita a prezzo zero. Il codice scritto sotto serve quando il telefono non legge.</p>
       </div>
     </div>`;
   openModal('pass-modal');
 }
 
-// QR: text under the QR is the same code, so a phone that cannot scan it can still read it out loud.
+// QR: dentro c'è il link alla pagina di timbratura, così la fotocamera del telefono lo apre con un tocco.
+// Il codice scritto sotto è lo stesso link in chiaro, per quando la fotocamera non legge.
 // Livello H: corregge fino al 30%, quindi il logo al centro non rompe il codice.
+const passLink = (code) => `${location.origin}/timbra/${code}`;
 function makeQr(text) { const q = qrcode(0, 'H'); q.addData(text); q.make(); return q; }
 const qrSvg = (text) => makeQr(text).createSvgTag(4, 2);
 const fitText = (ctx, text, max) => { let t = String(text || ''); while (t.length > 1 && ctx.measureText(t).width > max) t = t.slice(0, -1); return t; };
@@ -475,7 +477,7 @@ async function passImage(p) {
   ctx.fillText(`${used} di ${p.total} sedute fatte${p.status === 'closed' ? ' · chiuso' : ''}`, 48, 298);
   // onload instead of img.decode(): on Chrome the decode promise of a detached data: GIF never settles.
   const img = new Image();
-  await new Promise((r) => { img.onload = r; img.onerror = r; img.src = makeQr(p.code).createDataURL(16, 2); });
+  await new Promise((r) => { img.onload = r; img.onerror = r; img.src = makeQr(passLink(p.code)).createDataURL(16, 2); });
   const qs = 440, qx = (760 - qs) / 2;
   ctx.strokeStyle = '#e4e4e7'; ctx.lineWidth = 2; ctx.strokeRect(qx - 16, 348, qs + 32, qs + 32);
   ctx.drawImage(img, qx, 364, qs, qs);
@@ -494,8 +496,8 @@ async function passImage(p) {
   ctx.fillStyle = ink; ctx.font = '600 44px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillText(p.code.split('').join(' '), 380, 898);
   ctx.fillStyle = muted; ctx.font = font(400, 20);
-  ctx.fillText('Mostra il QR o scrivi il codice in salone', 380, 946);
-  ctx.fillText('Ogni seduta viene timbrata', 380, 976);
+  ctx.fillText('Inquadra il QR con la fotocamera del telefono', 380, 946);
+  ctx.fillText('e inserisci il PIN del salone', 380, 976);
   ctx.textAlign = 'left';
   return new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.92));
 }
@@ -530,8 +532,7 @@ async function sendPass(kind) {
 }
 
 // ---------- Timbrature ----------
-let stampPassId = null, stampStream = null;
-const canScan = () => 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
+let stampPassId = null;
 function stampSay(msg, bad) {
   $('stamp-result').textContent = msg;
   $('stamp-result').className = 'small ' + (bad ? 'error-text' : 'muted');
@@ -553,33 +554,7 @@ function openStamp(id) {
   $('stamp-info').textContent = `${c ? c.name + ' · ' : ''}${passUsed(p)} di ${p.total} sedute fatte.`;
   stampDone(passFull(p) || p.status === 'closed');
   stampSay('');
-  $('stamp-scan').hidden = !canScan();
   openModal('stamp-modal');
-}
-function stopScan() {
-  stampStream?.getTracks().forEach((t) => t.stop());
-  stampStream = null;
-  $('stamp-video').hidden = true;
-  $('stamp-video').srcObject = null;
-}
-async function scanPass() {
-  const video = $('stamp-video');
-  let detector;
-  try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch { return stampSay('La fotocamera qui non legge i QR: scrivi il codice.', true); }
-  try { stampStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); }
-  catch { return stampSay('Fotocamera non disponibile: scrivi il codice sotto il QR.', true); }
-  video.srcObject = stampStream; video.hidden = false;
-  await video.play().catch(() => {});
-  const tick = async () => {
-    if (!stampStream) return;
-    try {
-      const found = await detector.detect(video);
-      const code = String(found[0]?.rawValue || '').trim().toUpperCase();
-      if (code) { $('stamp-code').value = code; stopScan(); stampByCode(); return; }
-    } catch {}
-    requestAnimationFrame(tick);
-  };
-  tick();
 }
 function stampByCode() {
   const code = $('stamp-code').value.trim().toUpperCase();
@@ -629,9 +604,6 @@ function closePass(id) {
   renderPasses();
   if (currentPass?.id === p.id) closeModal('pass-modal');
 }
-new MutationObserver(() => { if (!$('stamp-modal').classList.contains('open')) stopScan(); })
-  .observe($('stamp-modal'), { attributes: true, attributeFilter: ['class'] });
-
 // ---------- Actions (data-click & co. in index.html and in the templates above, see common.js) ----------
 Object.assign(actions.click, {
   addClient, toggleNoPhone, exportClientsCsv, deleteSelectedClients, saveClientCard, closePhoto, deletePhoto,
@@ -655,7 +627,7 @@ Object.assign(actions.click, {
   createPass,
   openPass: (el) => openPass(Number(el.dataset.id)),
   openStamp: (el) => openStamp(Number(el.dataset.id)),
-  stampByCode, scanPass, closeStampPass: () => closePass(stampPassId),
+  stampByCode, closeStampPass: () => closePass(stampPassId),
   closePass: (el) => closePass(Number(el.dataset.id)),
   sharePassImage: () => sendPass('share'),
   downloadPassImage: () => sendPass('download'),
