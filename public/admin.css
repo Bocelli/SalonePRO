@@ -399,3 +399,14 @@ details[open] > summary .folder-caret { transform: rotate(90deg); }
 /* Collaborators do not see the owner's settings; the salons panel is only for whoever runs the service. */
 body[data-role="staff"] .owner-only, body:not([data-platform]) .platform-only { display: none !important; }
 .salon-row select, .salon-row input { width: auto; }
+
+/* Abbonamenti: la scheda col QR, nel riquadro della scheda cliente e nel suo dialogo */
+.pass-add { margin: 12px 0 4px; border: 1px solid var(--border); border-radius: var(--r-surface); }
+.pass-card { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.pass-qr svg { display: block; width: 180px; height: 180px; }
+.pass-details { flex: 1 1 220px; display: grid; gap: 4px; }
+.pass-details p { margin: 0; }
+.pass-code { font-size: 22px; font-weight: 600; letter-spacing: .16em; }
+.pass-closed { opacity: .55; }
+#stamp-video { width: 100%; border-radius: var(--r-control); margin-top: 12px; background: var(--surface-2); }
+.pass-qr { background: #fff; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-control); }

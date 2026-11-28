@@ -1,6 +1,11 @@
 // ---------- Novità ----------
 // Newest first. Add an entry at every update: it pops up once on each device, then stays under "Novità".
 const NEWS = [
+  { v: '1.17', date: '28 novembre 2026', title: 'Abbonamenti con QR e timbrature', items: [
+    ['ph-scissors', "Nella scheda della cliente crei un abbonamento: quante sedute, quale servizio (dal listino o scritto a mano) e quanto è stato pagato. Ogni abbonamento ha il suo QR e un codice da mostrare in salone."],
+    ['ph-identification-card', "Il QR lo mandi alla cliente su WhatsApp come immagine (o lo stampi). Sotto c'è sempre il codice a sei lettere: in salone si può anche solo leggere quello."],
+    ['ph-check-circle', 'Ogni seduta la timbri con Timbra: viene registrata come visita a prezzo zero e scalata dall\'abbonamento. All\'ultima seduta compare "Abbonamento finito" e puoi chiuderlo.'],
+  ] },
   { v: '1.16', date: '28 novembre 2026', title: 'Compleanno e messaggi pronti per ogni cliente', items: [
     ['ph-sparkle', "Nella scheda della cliente c'è il campo del compleanno. Nelle settimane intorno al giorno la trovi in \"Compleanni in arrivo\" (Schede clienti) con il messaggio di auguri già scritto e lo sconto che decidi tu in Impostazioni."],
     ['ph-megaphone', "Dalla scheda cliente il pulsante \"Contatta\" apre il messaggio con i testi pronti: libero, auguri di compleanno, promemoria dell'appuntamento o richiamo. Puoi cambiare ogni parola prima di inviarlo."],

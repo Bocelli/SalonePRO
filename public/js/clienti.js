@@ -264,6 +264,7 @@ function openClientCard(id) {
   $('cm-history').innerHTML = [...next.map((a) => visit(a, true)), ...past.map((a) => visit(a))].join('')
     || '<p class="muted small">Ancora nessuna visita registrata.</p>';
   // Photos are fetched only when the card opens, so the main load stays light.
+  renderPasses();
   cardPhotos = [];
   renderPhotos('caricamento...');
   openModal('cli-modal');
@@ -365,6 +366,260 @@ function deletePhoto() {
     .catch((e) => toast(isNetwork(e) ? 'Serve la connessione per eliminare le foto' : e.message, 'error'));
 }
 
+// ---------- Abbonamenti ----------
+// A pass is a number of sessions of one service, paid once. Each stamp is also a visit at price 0 in the agenda.
+const PASS_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0, 1: they get misread when typed by hand
+const passUsed = (p) => (p.used || []).length;
+const passFull = (p) => passUsed(p) >= Number(p.total);
+function passCode() {
+  const a = crypto.getRandomValues(new Uint8Array(6));
+  return [...a].map((n) => PASS_CHARS[n % PASS_CHARS.length]).join('');
+}
+
+function renderPasses() {
+  const id = cardId();
+  const list = (db.passes || []).filter((p) => p.clientId === id).sort((a, b) => String(b.created).localeCompare(String(a.created)));
+  $('cm-pass-info').textContent = list.length ? `${list.length} in scheda` : 'nessuno';
+  $('cm-passes').innerHTML = list.map((p) => {
+    const done = passFull(p), closed = p.status === 'closed';
+    const badge = done ? `<span class="badge badge-ok">${closed ? 'Chiuso' : 'Finito'}</span>`
+      : `<span class="badge badge-accent">${passUsed(p)} di ${p.total}</span>`;
+    return `
+    <div class="row pass${closed ? ' pass-closed' : ''}">
+      <div class="row-main">
+        <div class="row-title"><strong>${esc(p.name)}</strong>${badge}</div>
+        <span class="row-sub">${esc(p.service)} · codice <strong>${esc(p.code)}</strong> · ${euro(p.price)} · dal ${esc(fmtDate(p.created))}</span>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-outline btn-sm" data-click="openPass" data-id="${p.id}"><i class="ph ph-identification-card" aria-hidden="true"></i>QR</button>
+        ${closed ? '' : `<button class="btn btn-ghost btn-sm" data-click="openStamp" data-id="${p.id}"><i class="ph ph-check" aria-hidden="true"></i>Timbra</button>`}
+        ${done && !closed ? `<button class="btn btn-ghost btn-sm" data-click="closePass" data-id="${p.id}"><i class="ph ph-x" aria-hidden="true"></i>Chiudi</button>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<p class="muted small">Nessun abbonamento. Creane uno qui sotto quando una cliente paga una carta di più sedute.</p>';
+  // The service list comes from the price list; writing it by hand is for what is not in the listino.
+  const sel = $('ps-service'), keep = sel.value;
+  sel.innerHTML = '<option value="">Scrivi a mano…</option>' + (db.services || [])
+    .map((s) => `<option value="${esc(s.name)}">${esc(s.name)} · ${euro(s.price)}</option>`).join('');
+  sel.value = keep;
+}
+
+function createPass() {
+  const c = db.clients.find((x) => x.id === cardId());
+  if (!c) return toast('Riapri la scheda cliente', 'error');
+  const total = Number($('ps-total').value), price = Number($('ps-price').value || 0);
+  const service = ($('ps-custom').value.trim() || $('ps-service').value || '').trim();
+  const name = $('ps-name').value.trim() || (service ? `${total} ${service}` : '');
+  if (!service) return toast('Scegli il servizio dal listino o scrivilo a mano', 'error');
+  if (!Number.isInteger(total) || total < 1 || total > 50) return toast('Le sedute vanno da 1 a 50', 'error');
+  if (!(price >= 0) || price > 100000) return toast('Controlla il prezzo pagato', 'error');
+  let code = passCode();
+  while ((db.passes || []).some((p) => p.code === code)) code = passCode();
+  const p = { id: newId(), clientId: c.id, name, service, total, price, code, used: [], status: 'active', created: todayStr() };
+  db.passes.push(p);
+  persist('passes', p).then((r) => r && toast('Abbonamento creato'));
+  $('ps-name').value = ''; $('ps-custom').value = ''; $('ps-service').value = '';
+  renderPasses();
+  openPass(p.id);
+}
+
+let currentPass = null, currentBlob = null;
+function openPass(id) {
+  const p = (db.passes || []).find((x) => x.id === id);
+  if (!p) return;
+  currentPass = p;
+  currentBlob = null;
+  passImage(p).then((b) => { if (currentPass?.id === p.id) currentBlob = b; }).catch(() => {});
+  const c = db.clients.find((x) => x.id === p.clientId) || {};
+  $('pass-title').textContent = p.name;
+  $('pass-body').innerHTML = `
+    <div class="pass-card">
+      <div class="pass-qr">${qrSvg(p.code)}</div>
+      <div class="pass-details">
+        <p class="muted small">${esc(c.name || '')}</p>
+        <p><strong>${esc(p.service)}</strong></p>
+        <p class="muted small">${passUsed(p)} di ${p.total} sedute fatte${p.status === 'closed' ? ' · chiuso' : ''}</p>
+        <p class="pass-code num">${esc(p.code)}</p>
+        <p class="muted small">Il QR e il codice qui sotto bastano per timbrare in salone: ogni seduta viene registrata come visita a prezzo zero.</p>
+      </div>
+    </div>`;
+  openModal('pass-modal');
+}
+
+// QR: text under the QR is the same code, so a phone that cannot scan it can still read it out loud.
+function makeQr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q; }
+const qrSvg = (text) => makeQr(text).createSvgTag(4, 2);
+const fitText = (ctx, text, max) => { let t = String(text || ''); while (t.length > 1 && ctx.measureText(t).width > max) t = t.slice(0, -1); return t; };
+
+// JPEG card for WhatsApp: the salon sends the image, nothing to print.
+async function passImage(p) {
+  // The card is white for WhatsApp and for printing, so it keeps the light palette even when the app is on dark.
+  const ink = '#18181b', muted = '#5f5f67', accent = '#b02a5b', soft = '#fbe9f0';
+  const c = db.clients.find((x) => x.id === p.clientId) || {}, used = passUsed(p);
+  const cv = Object.assign(document.createElement('canvas'), { width: 760, height: 1080 }), ctx = cv.getContext('2d');
+  const font = (weight, size) => `${weight} ${size}px Geist, system-ui, sans-serif`;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 760, 1080);
+  ctx.fillStyle = accent; ctx.fillRect(0, 0, 760, 12);
+  ctx.fillStyle = soft; ctx.fillRect(0, 12, 760, 128);
+  ctx.fillStyle = accent; ctx.font = font(600, 25);
+  ctx.fillText(fitText(ctx, (db.config.salonName || 'Salone').toUpperCase(), 664), 48, 74);
+  ctx.fillStyle = muted; ctx.font = font(400, 19);
+  ctx.fillText('Abbonamento', 48, 108);
+  ctx.fillStyle = ink; ctx.font = font(600, 38);
+  ctx.fillText(fitText(ctx, c.name || 'Cliente', 664), 48, 214);
+  ctx.fillStyle = muted; ctx.font = font(400, 25);
+  ctx.fillText(fitText(ctx, p.service, 664), 48, 254);
+  ctx.fillStyle = ink; ctx.font = font(500, 23);
+  ctx.fillText(`${used} di ${p.total} sedute fatte${p.status === 'closed' ? ' · chiuso' : ''}`, 48, 298);
+  // onload instead of img.decode(): on Chrome the decode promise of a detached data: GIF never settles.
+  const img = new Image();
+  await new Promise((r) => { img.onload = r; img.onerror = r; img.src = makeQr(p.code).createDataURL(16, 2); });
+  const qs = 440, qx = (760 - qs) / 2;
+  ctx.strokeStyle = '#e4e4e7'; ctx.lineWidth = 2; ctx.strokeRect(qx - 16, 348, qs + 32, qs + 32);
+  ctx.drawImage(img, qx, 364, qs, qs);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = ink; ctx.font = '600 44px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillText(p.code.split('').join(' '), 380, 898);
+  ctx.fillStyle = muted; ctx.font = font(400, 20);
+  ctx.fillText('Mostra il QR o scrivi il codice in salone', 380, 946);
+  ctx.fillText('Ogni seduta viene timbrata', 380, 976);
+  ctx.textAlign = 'left';
+  return new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.92));
+}
+
+const passFileName = (p) => `abbonamento-${p.code}.jpg`;
+// A data: URL instead of blob:, which the page's Content-Security-Policy blocks.
+function downloadImage(blob, name) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    const a = Object.assign(document.createElement('a'), { href: fr.result, download: name });
+    document.body.append(a); a.click(); a.remove();
+  };
+  fr.readAsDataURL(blob);
+}
+// «Invia su WhatsApp» opens the phone's share sheet with the JPEG inside, so it can go straight to the client.
+async function sendPass(kind) {
+  const p = currentPass;
+  if (!p) return;
+  let blob = currentBlob;
+  if (!blob) { toast('Preparo l\'immagine…'); blob = await passImage(p); currentBlob = blob; }
+  if (kind === 'share') {
+    const file = new File([blob], passFileName(p), { type: 'image/jpeg' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: p.name }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    downloadImage(blob, file.name);
+    return toast('Immagine salvata: allega il file su WhatsApp');
+  }
+  downloadImage(blob, passFileName(p));
+  toast('Immagine salvata');
+}
+
+// ---------- Timbrature ----------
+let stampPassId = null, stampStream = null;
+const canScan = () => 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
+function stampSay(msg, bad) {
+  $('stamp-result').textContent = msg;
+  $('stamp-result').className = 'small ' + (bad ? 'error-text' : 'muted');
+}
+// With every session done there is nothing left to type: the only useful action is closing the pass.
+function stampDone(on) {
+  $('stamp-code').parentElement.hidden = on;
+  $('stamp-go').hidden = on;
+  $('stamp-close').hidden = !on;
+  $('stamp-close').className = 'btn ' + (on ? 'btn-primary' : 'btn-outline');
+}
+function openStamp(id) {
+  const p = (db.passes || []).find((x) => x.id === id) || null;
+  stampPassId = p ? p.id : null;
+  const c = p ? db.clients.find((x) => x.id === p.clientId) : null;
+  $('stamp-code').value = '';
+  $('stamp-title').textContent = p ? 'Timbra: ' + p.name : 'Timbra un abbonamento';
+  $('stamp-info').textContent = p
+    ? `${c ? c.name + ' · ' : ''}${passUsed(p)} di ${p.total} sedute fatte.`
+    : 'Inquadra il QR dell\'abbonamento oppure scrivi il codice che trovi sotto il QR.';
+  stampDone(!!p && (passFull(p) || p.status === 'closed'));
+  stampSay('');
+  $('stamp-scan').hidden = !canScan();
+  openModal('stamp-modal');
+  setTimeout(() => $('stamp-code').focus(), 120);
+}
+function stopScan() {
+  stampStream?.getTracks().forEach((t) => t.stop());
+  stampStream = null;
+  $('stamp-video').hidden = true;
+  $('stamp-video').srcObject = null;
+}
+async function scanPass() {
+  const video = $('stamp-video');
+  let detector;
+  try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch { return stampSay('La fotocamera qui non legge i QR: scrivi il codice.', true); }
+  try { stampStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); }
+  catch { return stampSay('Fotocamera non disponibile: scrivi il codice sotto il QR.', true); }
+  video.srcObject = stampStream; video.hidden = false;
+  await video.play().catch(() => {});
+  const tick = async () => {
+    if (!stampStream) return;
+    try {
+      const found = await detector.detect(video);
+      const code = String(found[0]?.rawValue || '').trim().toUpperCase();
+      if (code) { $('stamp-code').value = code; stopScan(); stampByCode(); return; }
+    } catch {}
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+function stampByCode() {
+  const code = $('stamp-code').value.trim().toUpperCase();
+  if (!code) return stampSay('Scrivi il codice dell\'abbonamento.', true);
+  const p = (db.passes || []).find((x) => x.code === code) || (stampPassId ? (db.passes || []).find((x) => x.id === stampPassId) : null);
+  if (!p) return stampSay('Codice non trovato: controlla le lettere sotto il QR.', true);
+  stampPassId = p.id;
+  stampPass(p);
+}
+function stampPass(p) {
+  const c = db.clients.find((x) => x.id === p.clientId);
+  if (!c) return stampSay('La scheda della cliente non c\'è più.', true);
+  if (p.status === 'closed') { stampDone(true); return stampSay('Questo abbonamento è chiuso.', false); }
+  const used = passUsed(p);
+  if (used >= Number(p.total)) { stampDone(true); return stampSay('Abbonamento finito: sono state fatte tutte le sedute. Puoi chiuderlo qui.', false); }
+  // A stamp is a real visit: same agenda and history, price 0 because it was paid with the pass.
+  const time = nowHHMM();
+  const svc = (db.services || []).find((s) => String(s.name).toLowerCase() === String(p.service).toLowerCase());
+  const duration = Number(svc?.duration) || 30;
+  const visit = {
+    id: newId(), clientId: c.id, clientName: c.name, phone: c.phone || '',
+    date: todayStr(), time, end: addMin(time, duration), duration, services: [p.service], price: 0,
+    notes: `Abbonamento ${p.name} (${used + 1}/${p.total})`, source: 'abbonamento', createdAt: new Date().toISOString(),
+  };
+  p.used = [...(p.used || []), { date: visit.date, time, apptId: visit.id }];
+  db.appointments.push(visit);
+  persist('appointments', visit);
+  persist('passes', p).then((r) => r && toast(`Timbrata ${used + 1} di ${p.total}`));
+  const left = Number(p.total) - (used + 1);
+  stampDone(left === 0);
+  stampSay(left > 0 ? `Timbrata ${used + 1} di ${p.total}. Restano ${left} ${left === 1 ? 'seduta' : 'sedute'}.`
+    : `Timbrata ${used + 1} di ${p.total}: abbonamento finito! Puoi chiuderlo qui.`, false);
+  $('stamp-code').value = '';
+  $('stamp-info').textContent = `${c.name} · ${used + 1} di ${p.total} sedute fatte.`;
+  renderPasses();
+  renderAgenda();
+  renderClients();
+}
+function closePass(id) {
+  const p = (db.passes || []).find((x) => x.id === id);
+  if (!p) return;
+  if (!confirm(`Chiudere l'abbonamento "${p.name}"? Resta nella scheda come chiuso.`)) return;
+  p.status = 'closed';
+  p.closedAt = todayStr();
+  persist('passes', p).then((r) => r && toast('Abbonamento chiuso'));
+  renderPasses();
+  if (currentPass?.id === p.id) closeModal('pass-modal');
+}
+new MutationObserver(() => { if (!$('stamp-modal').classList.contains('open')) stopScan(); })
+  .observe($('stamp-modal'), { attributes: true, attributeFilter: ['class'] });
+
 // ---------- Actions (data-click & co. in index.html and in the templates above, see common.js) ----------
 Object.assign(actions.click, {
   addClient, toggleNoPhone, exportClientsCsv, deleteSelectedClients, saveClientCard, closePhoto, deletePhoto,
@@ -384,4 +639,15 @@ Object.assign(actions.change, {
   selectAllClients: (el) => selectAllClients(el.checked),
   toggleClientSel: (el) => toggleClientSel(Number(el.dataset.id), el),
 });
+Object.assign(actions.click, {
+  createPass,
+  openPass: (el) => openPass(Number(el.dataset.id)),
+  openStamp: (el) => openStamp(el.dataset.id ? Number(el.dataset.id) : null),
+  stampByCode, scanPass, closeStampPass: () => closePass(stampPassId),
+  closePass: (el) => closePass(Number(el.dataset.id)),
+  sharePassImage: () => sendPass('share'),
+  downloadPassImage: () => sendPass('download'),
+});
+actions.change.passPick = () => { $('ps-custom').value = ''; };
+actions.input.stampCodeInput = (el) => { el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
 actions.input.renderClients = renderClients;

@@ -2,7 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { createHmac, timingSafeEqual, scrypt as scryptCb, randomBytes } from 'node:crypto';
 import { promisify } from 'node:util';
 
-export const COLS = ['config', 'services', 'clients', 'inventory', 'appointments'];
+export const COLS = ['config', 'services', 'clients', 'inventory', 'appointments', 'passes'];
 
 export const DEFAULT_CONFIG = {
   salonName: 'Il Mio Salone', ownerName: 'Titolare', address: '', vat: '', email: '', ownerPhone: '',
