@@ -185,12 +185,13 @@ async function setLogo(input) {
   try { bmp = await createImageBitmap(file); } catch { return toast('Scegli un PNG o un JPG', 'error'); }
   const clear = logoClear(bmp), box = logoBox(bmp, clear);
   let url = '';
-  for (const size of [160, 128, 96, 64]) {
+  // 200px: the logo is drawn at 150px on the pass image, so a smaller file would come out soft, and the ring of text needs the pixels.
+  for (const size of [200, 180, 160, 128, 96, 64]) {
     url = logoPng(bmp, box, size, clear);
-    if (url.length <= 39000) break;
+    if (url.length <= 65000) break;
   }
   bmp.close();
-  if (url.length > 39000) return toast('Il logo è troppo pesante: usane uno più semplice', 'error');
+  if (url.length > 65000) return toast('Il logo è troppo pesante: usane uno più semplice', 'error');
   db.config.logo = url;
   persist('config', { ...db.config, id: 1 }).then((r) => r && toast('Logo salvato'));
   loadConfigUI();

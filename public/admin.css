@@ -423,6 +423,6 @@ body[data-role="staff"] .owner-only, body:not([data-platform]) .platform-only { 
 .pin-state { margin-top: 12px; font-weight: 500; }
 #cfg-logo-img { width: 56px; height: 56px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 4px; }
 .pass-qr { position: relative; }
-/* The logo gets its own white disc, so the modules are wiped behind it instead of showing through the drawing. */
-.qr-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 30%; height: auto; background: #fff; padding: 7%; border-radius: 50%; }
+/* The logo goes in whole and gets its own clean area: the modules are wiped behind it, never across the drawing. */
+.qr-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34%; height: auto; background: #fff; padding: 4%; border-radius: 12%; }
 #cfg-logo { position: absolute; width: 1px; height: 1px; margin: -1px; opacity: 0; overflow: hidden; }

@@ -484,11 +484,13 @@ async function passImage(p) {
   if (db.config.logo) {
     const lg = new Image();
     await new Promise((r) => { lg.onload = r; lg.onerror = r; lg.src = db.config.logo; });
-    // The logo gets its own clean disc: the modules behind it are wiped, so nothing shows through the drawing.
-    const ls = Math.round(qs * 0.3), lx = 380 - ls / 2, ly = 336 + qs / 2 - ls / 2;
+    // The logo goes in whole, so it gets a clean area of its own: the modules behind it are wiped and the drawing
+    // sits on white, the way a logo sits on a card. A disc would clip the ring of text around the emblem.
+    const ls = Math.round(qs * 0.34), lx = 380 - ls / 2, ly = 336 + qs / 2 - ls / 2, pad = Math.round(ls * 0.04);
     ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.arc(380, 336 + qs / 2, (ls / 2) * 1.16, 0, Math.PI * 2);
+    if (ctx.roundRect) ctx.roundRect(lx - pad, ly - pad, ls + pad * 2, ls + pad * 2, Math.round(ls * 0.12));
+    else ctx.rect(lx - pad, ly - pad, ls + pad * 2, ls + pad * 2);
     ctx.fill();
     ctx.drawImage(lg, lx, ly, ls, ls);
   }

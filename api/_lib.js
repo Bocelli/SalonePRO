@@ -188,7 +188,7 @@ export function checkConfig(c) {
     fail(400, 'Impostazioni non valide (sconto compleanno)');
   }
   // Logo shown in the middle of the pass QR: a small PNG/JPEG data URL, short because config travels with every load.
-  if (c.logo !== undefined && (typeof c.logo !== 'string' || c.logo.length > 40000
+  if (c.logo !== undefined && (typeof c.logo !== 'string' || c.logo.length > 70000
     || !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(c.logo))) {
     fail(400, 'Impostazioni non valide (logo)');
   }
