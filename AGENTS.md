@@ -73,17 +73,32 @@ Una timbratura di abbonamento crea **anche** un appuntamento a prezzo 0 (`source
 - Validare ai confini (`checkConfig`, `checkPhoto`), dati sempre per salone, niente segreti né dati sensibili nel client.
 - Non toccare per iniziativa propria: notifiche (SMS/push/cron), login, schema del database, variabili d'ambiente, deploy.
 
-## Lavoro locale in corso
+## Storico dei cambiamenti (audit)
 
-Branch `locale/compleanno-e-contatti`, **non pushato**:
+Branch `locale/compleanno-e-contatti`, tagliato da `main` (`be099a9`, v1.15). Tutti i commit del 28/11/2026.
 
-1. `e860fd1` compleanno in scheda, testi pronti, sconto in Impostazioni
-2. `bb23bc4` abbonamenti con QR e timbrature, modali impilati per ordine di apertura
-3. `70946b4` riga abbonamento leggibile sul telefono
-4. `b272e2b` agenda senza scorrimento laterale a 320px
-5. `34793a2` pulizia codice abbonamenti (timbro con codice sbagliato, CSS ridondante)
+| Commit | Cosa cambia | Perché |
+|---|---|---|
+| `e860fd1` | Compleanno in scheda cliente, testi pronti, sconto in Impostazioni | ricordare le clienti senza scrivere i messaggi a mano |
+| `bb23bc4` | Abbonamenti con QR e timbrature; modali nell'ordine di apertura | vendere pacchetti di sedute |
+| `70946b4` | Riga abbonamento leggibile sul telefono | si leggeva male a 360px |
+| `b272e2b` | Agenda senza scorrimento laterale a 320px | telefoni piccoli |
+| `34793a2` | Un codice sbagliato non timbra più; CSS ridondante tolto | si poteva timbrare l'abbonamento aperto per errore |
+| `d26f9ae` | `AGENTS.md` (questa mappa) | riprendere il lavoro senza rileggere tutto |
+| `27a0735` | Logo del salone al centro del QR (livello H, PNG ridotto) | QR riconoscibile dal salone |
+| `2885322` | Il QR diventa il link `/timbra/<codice>`: la cliente mette il PIN del salone, la seduta entra in agenda a prezzo zero, il telefono la ricorda 30 giorni. Tolta la fotocamera interna all'app | timbrare senza passare dal gestionale |
+| `1731b89` | Cambiare il PIN dimentica i telefoni già riconosciuti | senza questo, il ricordo durava 30 giorni anche dopo il cambio PIN |
 
-Aperto: push del branch; decidere se chiudere l'iscrizione pubblica (`signup.js` + pulsante "Crea il tuo salone" in `index.html`).
+Decisioni prese col titolare, da non rimettere in discussione senza chiedergli:
+
+- **PIN unico per salone**, 4 cifre, scelto in Impostazioni; hash nella riga `secret`, mai nel carico dei dati. Il telefono lo ricorda 30 giorni; cambiando il PIN il ricordo cade.
+- **Nessun limite giornaliero di timbrature**: la stessa cliente può timbrare due o tre volte nello stesso giorno (viene con un'amica). L'unico freno è il conteggio delle sedute dell'abbonamento.
+- **La fotocamera dentro l'app è stata tolta**: il QR ora è un link, lo apre la fotocamera di sistema (iPhone e Android), che legge meglio.
+- **Il pulsante Timbra dal gestionale resta**, con il codice scritto sotto il QR, per quando il telefono non legge.
+
+Verifica attuale: `npm test` 44 test verdi; `test/browser.test.mjs` non parte qui (manca Chrome).
+
+Aperto: decidere se chiudere l'iscrizione pubblica (`signup.js` + pulsante "Crea il tuo salone" in `index.html`).
 
 ## Come prendere una richiesta
 

@@ -344,7 +344,8 @@ test('timbratura dal QR: PIN sbagliato, poi seduta a prezzo zero, poi un tocco s
   const remembered = ok.headers['set-cookie'].split(';')[0];
   assert.match(remembered, /^sp_stamp=/);
 
-  // Il telefono è riconosciuto: la seconda volta nessun PIN.
+  // Il telefono è riconosciuto: la seconda volta nessun PIN. Due sedute lo stesso giorno sono volute (cliente con
+  // un'amica): non c'è un limite giornaliero, quindi il conteggio dell'abbonamento è l'unico freno.
   const again = await call(stamp, { method: 'POST', ip: '10.9.9.3', cookie: remembered, body: { code: 'QR0001' } });
   assert.equal(again.status, 200);
   assert.equal(again.body.used, 2);
