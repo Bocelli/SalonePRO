@@ -265,15 +265,18 @@ export async function linkSalon(sql, purpose, query) {
 // seconda volta è un tocco solo. Cookie suo, diverso dalla sessione del gestionale, e SameSite=Lax perché ci si arriva
 // da WhatsApp o dalla fotocamera del telefono (navigazione dall'esterno).
 const STAMP_COOKIE = 'sp_stamp';
-export const stampCookie = (salon, epoch) => {
-  const payload = `${salon}.${Date.now() + MAX_AGE * 1000}.${epoch}`;
+// `pinAt` è quando il PIN è stato scelto: cambiando il PIN cambia, quindi i telefoni già riconosciuti tornano a
+// chiedere il PIN (se una cliente l'ha visto, non basta cambiarlo: bisogna anche toglierle il ricordo).
+export const stampCookie = (salon, epoch, pinAt) => {
+  const payload = `${salon}.${Date.now() + MAX_AGE * 1000}.${epoch}.${Number(pinAt) || 0}`;
   return `${STAMP_COOKIE}=${payload}.${sign(payload)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`;
 };
-export function stampTrusted(req, salon, epoch) {
+export function stampTrusted(req, salon, epoch, pinAt) {
   const m = new RegExp(`(?:^|;\\s*)${STAMP_COOKIE}=([\\w.-]+)`).exec(req.headers.cookie || '');
   const p = m ? m[1].split('.') : [];
-  if (p.length !== 4 || Number(p[1]) < Date.now() || Number(p[0]) !== salon || Number(p[2]) !== epoch) return false;
-  return same(p[3], sign(p.slice(0, 3).join('.')));
+  if (p.length !== 5 || Number(p[1]) < Date.now() || Number(p[0]) !== salon || Number(p[2]) !== epoch) return false;
+  if (!same(p[3], String(Number(pinAt) || 0))) return false;
+  return same(p[4], sign(p.slice(0, 4).join('.')));
 }
 
 // Cookie: expiry.epoch.user.salon.signature. Cookies from the single-salon version (expiry.epoch.signature) are the

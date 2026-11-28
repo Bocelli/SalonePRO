@@ -34,7 +34,7 @@ export default handle(async (req, res) => {
       salon: config.salonName || 'Salone',
       pin: Boolean(secret.stampPin), open: salonOpen(s),
       closed: p.status === 'closed', finished: used >= Number(p.total),
-      trusted: stampTrusted(req, S, await sessionEpoch(sql, S)),
+      trusted: stampTrusted(req, S, await sessionEpoch(sql, S), secret.stampPinAt),
     });
   }
 
@@ -45,7 +45,8 @@ export default handle(async (req, res) => {
     if (req.method === 'PUT') {
       const pin = String(req.body?.pin || '');
       if (!PIN.test(pin)) fail(400, 'Il PIN è di 4 cifre');
-      await setSecret(sql, S, { stampPin: await hashPassword(pin) });
+      // `stampPinAt` cambia a ogni PIN nuovo: i telefoni già riconosciuti devono rimetterlo.
+      await setSecret(sql, S, { stampPin: await hashPassword(pin), stampPinAt: Date.now() });
       return res.json({ ok: true, pin: true });
     }
     if (req.method === 'DELETE') {
@@ -64,7 +65,7 @@ export default handle(async (req, res) => {
   if (!secret.stampPin) fail(409, 'Il PIN non è ancora attivato: la seduta la timbra il parrucchiere dal gestionale');
 
   const epoch = await sessionEpoch(sql, S);
-  if (!stampTrusted(req, S, epoch)) {
+  if (!stampTrusted(req, S, epoch, secret.stampPinAt)) {
     // Solo i PIN sbagliati contano nel limite: un salone con tante clienti non si blocca da solo.
     const key = 'stamp:' + clientIp(req);
     await limit(sql, key, 10, 15); // 10 PIN errati per indirizzo ogni 15 minuti
@@ -105,7 +106,7 @@ export default handle(async (req, res) => {
   await sql`INSERT INTO docs (salon, col, id, data) VALUES (${S}, 'appointments', ${visit.id}, ${JSON.stringify(visit)}::jsonb)
     ON CONFLICT (salon, col, id) DO NOTHING`;
 
-  res.setHeader('Set-Cookie', stampCookie(S, epoch));
+  res.setHeader('Set-Cookie', stampCookie(S, epoch, secret.stampPinAt));
   const left = total - (used + 1);
   res.json({
     ok: true, salon: config.salonName || 'Salone', name: clientRow?.data.name || '', service: p.service,

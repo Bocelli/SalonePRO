@@ -359,8 +359,16 @@ test('timbratura dal QR: PIN sbagliato, poi seduta a prezzo zero, poi un tocco s
   assert.match(visits[0].notes, /\(1\/2\)/);
   assert.equal(all.passes.find((p) => p.code === 'QR0001').used.length, 2);
 
-  // Abbonamento finito: niente terza seduta; un codice che non esiste non timbra.
+  // Abbonamento finito: niente terza seduta, nemmeno dal telefono riconosciuto.
   assert.equal((await call(stamp, { method: 'POST', ip: '10.9.9.4', cookie: remembered, body: { code: 'QR0001' } })).status, 409);
+
+  // Cambiare il PIN dimentica i telefoni già riconosciuti: il cookie vecchio non vale più niente.
+  assert.equal((await call(stamp, { method: 'PUT', cookie: c2, body: { pin: '9931' } })).status, 200);
+  const stale = await call(stamp, { method: 'POST', ip: '10.9.9.7', cookie: remembered, body: { code: 'QR0001' } });
+  assert.equal(stale.status, 401); // PIN richiesto di nuovo, non 409: il cookie non vale più
+  assert.equal((await call(stamp, { method: 'PUT', cookie: c2, body: { pin: '4821' } })).status, 200);
+
+  // Un codice che non esiste non timbra.
   assert.equal((await call(stamp, { method: 'POST', ip: '10.9.9.5', body: { code: 'NOPE99', pin: '4821' } })).status, 404);
 });
 
