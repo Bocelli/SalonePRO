@@ -388,7 +388,7 @@ function renderPasses() {
     <div class="row pass${closed ? ' pass-closed' : ''}">
       <div class="row-main">
         <div class="row-title"><strong>${esc(p.name)}</strong>${badge}</div>
-        <span class="row-sub">${esc(p.service)} · codice <strong>${esc(p.code)}</strong> · ${euro(p.price)} · dal ${esc(fmtDate(p.created))}</span>
+        <span class="row-sub"><span>${esc(p.service)} · codice <strong>${esc(p.code)}</strong> · ${euro(p.price)} · dal ${esc(fmtDate(p.created))}</span></span>
       </div>
       <div class="row-actions">
         <button class="btn btn-outline btn-sm" data-click="openPass" data-id="${p.id}"><i class="ph ph-identification-card" aria-hidden="true"></i>QR</button>
