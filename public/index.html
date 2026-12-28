@@ -65,8 +65,7 @@
         <div class="welcome">
           <span class="wl-icon" aria-hidden="true"><i class="ph ph-sun" aria-hidden="true" id="wl-icon"></i></span>
           <div class="wl-main">
-            <h2 id="wl-hello">&nbsp;</h2>
-            <p class="muted" id="wl-today"></p>
+            <span class="wl-kicker" id="wl-kicker"></span>
             <div id="wl-next"></div>
           </div>
           <div class="wl-chips" id="wl-chips"></div>
@@ -90,14 +89,6 @@
           </div>
         </div>
 
-        <div class="panel" id="reminders" hidden>
-          <div class="panel-head">
-            <h3 class="rem-title"><i class="ph ph-bell-ringing" aria-hidden="true"></i>Promemoria prossimi 2 giorni <span class="badge" id="rem-count"></span></h3>
-            <button class="btn btn-ghost btn-sm" id="rem-toggle" data-click="toggleNotified"></button>
-          </div>
-          <div id="rem-list"></div>
-        </div>
-
         <div class="metrics two" id="metrics">
           <div><span class="metric-val num" id="stat-count">0</span><span class="metric-lbl" id="stat-count-lbl">appuntamenti</span></div>
           <div><span class="metric-val num" id="stat-revenue">€ 0,00</span><span class="metric-lbl" id="stat-rev-lbl">incasso previsto</span></div>
@@ -109,6 +100,14 @@
             <button class="btn btn-ghost btn-sm" data-click="openModal" data-arg="import-modal"><i class="ph ph-clipboard-text" aria-hidden="true"></i>Inserisci da messaggio</button>
           </div>
           <div id="agenda-list"></div>
+        </div>
+
+        <div class="panel closed" id="reminders" hidden>
+          <div class="panel-head">
+            <h3 class="rem-title"><i class="ph ph-bell-ringing" aria-hidden="true"></i>Promemoria prossimi 2 giorni <span class="badge" id="rem-count"></span></h3>
+            <button class="btn btn-ghost btn-sm" id="rem-toggle" data-click="toggleReminders" aria-expanded="false" aria-controls="rem-list"></button>
+          </div>
+          <div id="rem-list"></div>
         </div>
       </section>
 
@@ -263,7 +262,7 @@
         <div class="panel pad">
           <h3>Informativa privacy e cookie</h3>
           <p class="muted">Generata dai dati del salone inseriti in Impostazioni. È la stessa che vedono le clienti online.</p>
-          <div id="legal-text-container" class="legal" style="margin-top:18px"></div>
+          <div id="legal-text-container" class="legal" style="margin-top:20px"></div>
         </div>
       </section>
 
@@ -272,7 +271,7 @@
         <div class="panel pad owner-only">
           <h3>Dati del salone e orari</h3>
           <p class="muted">Compaiono nella pagina di prenotazione e nell'informativa privacy.</p>
-          <div class="form-grid" style="margin-top:18px">
+          <div class="form-grid" style="margin-top:20px">
             <div class="field"><label for="cfg-name">Nome del salone</label><input type="text" id="cfg-name" placeholder="Es. Hair Studio"></div>
             <div class="field"><label for="cfg-owner">Titolare</label><input type="text" id="cfg-owner" placeholder="Es. Flavio Rapallo"></div>
             <div class="field"><label for="cfg-address">Indirizzo</label><input type="text" id="cfg-address" placeholder="Es. Via Roma 1, Salemi (TP)"></div>
@@ -288,12 +287,12 @@
               <select id="cfg-recall"><option value="4">4 settimane</option><option value="5">5 settimane</option><option value="6">6 settimane</option><option value="8">8 settimane</option><option value="10">10 settimane</option><option value="12">12 settimane</option><option value="0">Mai (lista disattivata)</option></select>
             </div>
           </div>
-          <div class="field" style="margin-top:18px">
+          <div class="field" style="margin-top:20px">
             <span class="label">Giorni di chiusura</span>
             <div class="days" id="cfg-closed"></div>
             <span class="hint" style="margin-top:2px">Questi giorni non sono prenotabili online.</span>
           </div>
-          <div class="field" style="margin-top:18px">
+          <div class="field" style="margin-top:20px">
             <label for="cfg-logo">Logo nel centro del QR</label>
             <div class="logo-row">
               <img id="cfg-logo-img" alt="Logo del salone" hidden>
@@ -313,7 +312,7 @@
           <h3>PIN per timbrare gli abbonamenti</h3>
           <p class="muted">La cliente inquadra il QR dell'abbonamento e inserisce questo PIN: la seduta viene timbrata senza aprire il gestionale. È un PIN solo per tutto il salone, diverso dalla password.</p>
           <p class="small pin-state" id="pin-state"></p>
-          <div class="field" style="margin-top:14px">
+          <div class="field" style="margin-top:16px">
             <label for="cfg-pin">PIN di 4 cifre</label>
             <input type="password" id="cfg-pin" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password" class="pin-input">
             <span class="hint">Meglio non 1111 o 1234: è il codice che la cliente mette davanti a te.</span>
@@ -341,12 +340,12 @@
         <div class="panel pad owner-only">
           <h3>Ferie, festivi e pause</h3>
           <p class="muted">In questi momenti le clienti non possono prenotare online. In agenda li vedi segnati.</p>
-          <div class="field" style="margin-top:18px">
+          <div class="field" style="margin-top:20px">
             <span class="label">Pause di ogni giorno (es. pranzo)</span>
             <div class="ranges" id="cfg-breaks"></div>
             <button class="btn btn-ghost btn-sm" data-click="addRange" data-arg="breaks"><i class="ph ph-plus" aria-hidden="true"></i>Aggiungi pausa</button>
           </div>
-          <div class="field" style="margin-top:14px">
+          <div class="field" style="margin-top:16px">
             <span class="label">Chiusure (ferie, festivi, corsi)</span>
             <div class="ranges" id="cfg-closures"></div>
             <button class="btn btn-ghost btn-sm" data-click="addRange" data-arg="closures"><i class="ph ph-plus" aria-hidden="true"></i>Aggiungi chiusura</button>
@@ -366,7 +365,7 @@
             <button class="btn btn-primary" data-click="copyLink" data-arg="cal-link"><i class="ph ph-copy" aria-hidden="true"></i>Copia link</button>
           </div>
           <div class="row-wrap"><a class="btn btn-outline" id="cal-google" target="_blank" rel="noopener"><i class="ph ph-google-logo" aria-hidden="true"></i>Aggiungi a Google Calendar</a></div>
-          <p class="muted small" style="margin-top:14px">Il link è segreto: chi lo ha vede nomi e telefoni delle clienti, quindi non condividerlo. Se finisce in mani sbagliate usa "Esci da tutti i dispositivi": il link cambia e va aggiunto di nuovo.</p>
+          <p class="muted small" style="margin-top:16px">Il link è segreto: chi lo ha vede nomi e telefoni delle clienti, quindi non condividerlo. Se finisce in mani sbagliate usa "Esci da tutti i dispositivi": il link cambia e va aggiunto di nuovo.</p>
         </div>
 
         <div class="panel pad owner-only">
@@ -848,13 +847,13 @@
     </div>
     <p class="muted" id="contact-who"></p>
     <span class="label">Testi pronti</span>
-    <div class="row-wrap" style="margin-top:6px">
+    <div class="row-wrap" style="margin-top:8px">
       <button class="btn btn-ghost btn-sm" data-click="contactPreset" data-arg="free"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Messaggio libero</button>
       <button class="btn btn-ghost btn-sm" data-click="contactPreset" data-arg="birthday"><i class="ph ph-sparkle" aria-hidden="true"></i>Compleanno</button>
       <button class="btn btn-ghost btn-sm" data-click="contactPreset" data-arg="reminder"><i class="ph ph-bell-ringing" aria-hidden="true"></i>Promemoria appuntamento</button>
       <button class="btn btn-ghost btn-sm" data-click="contactPreset" data-arg="recall"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i>Da richiamare</button>
     </div>
-    <div class="field" style="margin-top:14px">
+    <div class="field" style="margin-top:16px">
       <label for="contact-msg">Messaggio (puoi modificarlo prima di inviarlo)</label>
       <textarea id="contact-msg" rows="5"></textarea>
     </div>
@@ -882,7 +881,7 @@
       <div class="field span-2"><label for="cm-formula">Formula colore / note tecniche</label><textarea id="cm-formula" rows="2" placeholder="Es. 40g 6.0 + 20g 6.35 Ox 20 vol (35 min)"></textarea></div>
       <div class="field span-2"><label for="cm-notes">Note sulla cliente</label><textarea id="cm-notes" rows="2" placeholder="Preferenze, abitudini, cose da ricordare"></textarea></div>
     </div>
-    <div class="consent" style="margin-top:14px">
+    <div class="consent" style="margin-top:16px">
       <label><input type="checkbox" id="cm-gdpr"><span><strong>Consenso GDPR base:</strong> gestione appuntamenti e notifiche di servizio.</span></label>
       <label><input type="checkbox" id="cm-health"><span><strong>Consenso allergie/cute (art. 9 GDPR):</strong> necessario per annotare allergie e sensibilità.</span></label>
     </div>
@@ -960,7 +959,7 @@
       <button class="btn-icon" data-click="closePhoto" aria-label="Chiudi" data-autofocus><i class="ph ph-x" aria-hidden="true"></i></button>
     </div>
     <img id="pv-img" alt="Foto della cliente">
-    <div class="field" style="margin-top:14px"><label for="pv-note">Nota sulla foto</label><input type="text" id="pv-note" maxlength="120" placeholder="Es. prima del balayage" data-change="savePhotoNote"></div>
+    <div class="field" style="margin-top:16px"><label for="pv-note">Nota sulla foto</label><input type="text" id="pv-note" maxlength="120" placeholder="Es. prima del balayage" data-change="savePhotoNote"></div>
     <div class="modal-foot">
       <button class="btn btn-danger" data-click="deletePhoto"><i class="ph ph-trash" aria-hidden="true"></i>Elimina foto</button>
       <span class="foot-gap"></span>

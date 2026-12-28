@@ -3,7 +3,7 @@ let cfg = {}, services = [], busy = [], now = { date: localDate(), time: '00:00'
 let month, maxDate, selDate = '', selTime = '';
 const picked = new Set();
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const price = (n) => '€ ' + (Number.isInteger(Number(n)) ? Number(n) : Number(n).toFixed(2).replace('.', ','));
+const price = (n) => euro(n);
 const chosen = () => services.filter((s) => picked.has(s.id));
 const step = () => Number(cfg.slotMinutes) || 30;
 const duration = () => chosen().reduce((s, x) => s + (Number(x.duration) || 0), 0) || step();
@@ -39,7 +39,7 @@ async function init() {
   const closed = (cfg.closedDays || []).map((d) => names[d]);
   $('salon-meta').innerHTML = [
     cfg.address && `<span><i class="ph ph-map-pin" aria-hidden="true"></i>${esc(cfg.address)}</span>`,
-    `<span><i class="ph ph-clock" aria-hidden="true"></i>${esc(cfg.openTime)} - ${esc(cfg.closeTime)}${(cfg.breaks || []).map((b) => `, pausa ${esc(b.from)} - ${esc(b.to)}`).join('')}${closed.length ? `, chiuso ${esc(closed.join(' e '))}` : ''}</span>`,
+    `<span><i class="ph ph-clock" aria-hidden="true"></i><span>${esc(cfg.openTime)} - ${esc(cfg.closeTime)}<span class="meta-extra">${(cfg.breaks || []).map((b) => `, pausa ${esc(b.from)} - ${esc(b.to)}`).join('')}${closed.length ? `, chiuso ${esc(closed.join(' e '))}` : ''}</span></span></span>`,
     nextClosure(),
   ].filter(Boolean).join('');
   $('btn-wa').hidden = !cfg.ownerPhone;
@@ -178,6 +178,9 @@ function updateSummary() {
   $('sum-total').textContent = price(tot);
   $('bar-total').textContent = price(tot);
   $('bar-when').textContent = selTime ? `${dayLabel(selDate, { weekday: 'short', day: 'numeric', month: 'short' })}, ${selTime}` : list.length ? 'Scegli un orario' : 'Scegli servizi e orario';
+  $('db-services').textContent = list.length ? list.map((s) => s.name).join(', ') : 'Scegli i servizi';
+  $('db-when').textContent = selTime ? when : list.length ? 'Scegli un orario' : 'Scegli i servizi e un orario';
+  $('db-total').textContent = price(tot);
 }
 
 // ---------- Submit ----------

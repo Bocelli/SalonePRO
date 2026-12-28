@@ -1,7 +1,7 @@
 // Admin app: agenda (day, week, month), welcome bar, reminders, messages to clients, appointment dialog.
 
 // ---------- Agenda ----------
-let view = 'day', showNotified = true;
+let view = 'day', remOpen = false;
 const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 const revenue = (list) => list.reduce((s, a) => s + Number(a.price || 0), 0);
 const apptsOn = (ds) => db.appointments.filter((a) => a.date === ds).sort((a, b) => a.time.localeCompare(b.time));
@@ -13,15 +13,10 @@ const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const inMin = (m) => (m < 60 ? `tra ${m} min` : `tra ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 function renderWelcome() {
   const now = new Date(), today = todayStr(), hhmm = nowHHMM();
-  const [, hello, icon] = GREETINGS.find(([h]) => now.getHours() < h);
-  const owner = db.config.ownerName && db.config.ownerName !== 'Titolare' ? `, ${db.config.ownerName.trim().split(' ')[0]}` : '';
+  const [, , icon] = GREETINGS.find(([h]) => now.getHours() < h);
   $('wl-icon').className = 'ph ' + icon;
-  $('wl-hello').textContent = hello + owner;
 
-  const list = apptsOn(today), done = list.filter((a) => endOf(a) <= hhmm).length, closure = closureOn(today);
-  $('wl-today').textContent = !list.length
-    ? (isClosedDay(today) ? `Oggi il salone è chiuso${closure?.note ? ` (${closure.note})` : ''}.` : 'Oggi nessun appuntamento in agenda.')
-    : `Oggi ${list.length === 1 ? '1 appuntamento' : `${list.length} appuntamenti`}${done && done < list.length ? `, ${done} già ${done === 1 ? 'fatto' : 'fatti'}` : ''}, ${euro(revenue(list))} di incasso.`;
+  const list = apptsOn(today), closure = closureOn(today);
 
   const who = (a) => { const c = findClient(a); return c ? `<button class="link" data-click="openClientCard" data-id="${c.id}">${esc(a.clientName)}</button>` : `<strong>${esc(a.clientName)}</strong>`; };
   const what = (a) => (a.services?.length ? `, <span class="muted">${esc(a.services.join(' + '))}</span>` : '');
@@ -32,13 +27,15 @@ function renderWelcome() {
   if (next) lines.push(`<span class="badge badge-accent">${inMin(toMin(next.time) - toMin(hhmm))}</span> ${who(next)} alle ${esc(next.time)}${what(next)}`);
   else if (!cur && later) lines.push(`${list.length ? 'Per oggi hai finito. ' : ''}Il prossimo appuntamento è ${later.date === todayStr(1) ? 'domani' : esc(dayLabel(later.date))} alle ${esc(later.time)} con ${who(later)}`);
   else if (!cur && list.length) lines.push('Per oggi hai finito.');
+  if (!lines.length) lines.push(isClosedDay(today) ? `Oggi il salone è chiuso${closure?.note ? ` (${closure.note})` : ''}.` : 'Oggi nessun appuntamento in agenda.');
+  $('wl-kicker').textContent = cur ? 'Adesso in salone' : next || later ? 'Prossimo appuntamento' : 'Oggi in salone';
   $('wl-next').innerHTML = lines.map((l) => `<p class="wl-line">${l}</p>`).join('');
 
   const low = db.inventory.filter((p) => Number(p.qty) <= Number(p.min)).length;
   const toRecall = recallList(db.clients, db.appointments, today, Number(db.config.recallWeeks ?? 6)).length;
   $('wl-chips').innerHTML = [
-    toRecall && `<a class="btn btn-outline btn-sm" href="/clienti" data-tab="clienti"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i>${toRecall} da richiamare</a>`,
-    low && `<a class="btn btn-outline btn-sm" href="/magazzino" data-tab="magazzino"><i class="ph ph-package" aria-hidden="true"></i>${low} da riordinare</a>`,
+    toRecall && `<a class="btn btn-outline btn-sm" href="/clienti" data-tab="clienti"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i>${toRecall} ${toRecall === 1 ? 'cliente da richiamare' : 'clienti da richiamare'}</a>`,
+    low && `<a class="btn btn-outline btn-sm" href="/magazzino" data-tab="magazzino"><i class="ph ph-package" aria-hidden="true"></i>${low} ${low === 1 ? 'prodotto sotto scorta' : 'prodotti sotto scorta'}</a>`,
   ].filter(Boolean).join('');
 }
 setInterval(() => { if (loaded) { renderWelcome(); renderReminders(); } }, 60000); // keeps "tra 25 min" and the reminders current, no network
@@ -90,7 +87,6 @@ function renderAgenda() {
   $('agenda-list-title').textContent = { day: 'Appuntamenti del giorno', week: 'Appuntamenti della settimana', month: 'Appuntamenti del mese' }[view];
   $('stat-rev-lbl').textContent = { day: 'incasso previsto', week: 'incasso settimana', month: 'incasso mese' }[view];
 
-  $('metrics').hidden = view === 'day' && sel === todayStr(); // the welcome bar already sums up today
   $('stat-count').textContent = period.length;
   $('stat-count-lbl').textContent = period.length === 1 ? 'appuntamento' : 'appuntamenti';
   $('stat-revenue').textContent = euro(revenue(period));
@@ -194,9 +190,10 @@ function renderReminders() {
   $('reminders').hidden = !all.length;
   $('rem-count').textContent = todo ? `${todo} da avvisare` : 'Tutte avvisate';
   $('rem-count').className = 'badge ' + (todo ? 'badge-warn' : 'badge-ok');
-  $('rem-toggle').textContent = showNotified ? 'Nascondi avvisate' : 'Mostra tutte';
-  const list = showNotified ? all : all.filter((a) => !a.reminderSent);
-  $('rem-list').innerHTML = list.map((a) => {
+  $('rem-toggle').textContent = remOpen ? 'Nascondi' : 'Mostra';
+  $('rem-toggle').setAttribute('aria-expanded', remOpen);
+  if (!remOpen) { $('rem-list').innerHTML = ''; return; }
+  $('rem-list').innerHTML = all.map((a) => {
     const msg = encodeURIComponent(reminderText(a)), wa = waNumber(a.phone);
     const status = a.reminderSent ? 'avvisata' : a.lastAttemptChannel ? `messaggio aperto su ${esc(a.lastAttemptChannel)}, conferma quando inviato` : 'da avvisare';
     return `
@@ -212,10 +209,10 @@ function renderReminders() {
         ${a.phone ? `
         <a class="btn-icon" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener" data-click="markAttempt" data-id="${a.id}" data-arg="WhatsApp" aria-label="Promemoria su WhatsApp a ${esc(a.clientName)}"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i></a>
         <a class="btn-icon" href="sms:+${wa}?body=${msg}" data-click="markAttempt" data-id="${a.id}" data-arg="SMS" aria-label="Promemoria via SMS a ${esc(a.clientName)}"><i class="ph ph-chat-text" aria-hidden="true"></i></a>` : '<span class="muted small">Senza numero</span>'}
-        <button class="btn btn-sm ${a.reminderSent ? 'btn-ghost' : 'btn-outline'}" data-click="toggleReminder" data-id="${a.id}">${a.reminderSent ? 'Da riavvisare' : '<i class="ph ph-check" aria-hidden="true"></i>Avvisata'}</button>
+        <button class="btn btn-outline btn-sm" data-click="toggleReminder" data-id="${a.id}">${a.reminderSent ? '<i class="ph ph-arrow-clockwise" aria-hidden="true"></i>Da riavvisare' : '<i class="ph ph-check" aria-hidden="true"></i>Avvisata'}</button>
       </div>
     </div>`;
-  }).join('') || '<p class="muted small rem-empty">Tutte le clienti dei prossimi 2 giorni sono avvisate. Tocca "Mostra tutte" per rivederle.</p>';
+  }).join('');
 }
 
 // Opening WhatsApp/SMS does not prove the message was sent, so the salon confirms it with "Avvisata".
@@ -233,7 +230,7 @@ function toggleReminder(id) {
   persist('appointments', a);
   renderAgenda();
 }
-function toggleNotified() { showNotified = !showNotified; renderReminders(); }
+function toggleReminders() { remOpen = !remOpen; renderReminders(); }
 
 // ---------- Avvisa / Scrivi alla cliente ----------
 let contactPhone = '', contactApptId = null, contactRecallId = null, contactClientId = null;
@@ -388,7 +385,7 @@ function parseBookingString() {
 
 // ---------- Actions (data-click & co. in index.html and in the templates above, see common.js) ----------
 Object.assign(actions.click, {
-  toggleNotified, saveAppointment, parseBookingString,
+  toggleReminders, saveAppointment, parseBookingString,
   openApptModal: (el) => openApptModal(Number(el.dataset.id) || undefined), // no data-id: new appointment
   deleteAppt: (el) => deleteAppt(Number(el.dataset.id)),
   setView: (el) => setView(el.dataset.arg),

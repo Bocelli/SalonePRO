@@ -2,11 +2,11 @@
 function renderInventory() {
   const low = (p) => Number(p.qty) <= Number(p.min);
   const n = db.inventory.filter(low).length;
-  $('inv-summary').textContent = n ? `${n} da riordinare` : 'Tutto sopra la soglia';
+  $('inv-summary').textContent = n ? `${n} ${n === 1 ? 'prodotto sotto scorta' : 'prodotti sotto scorta'}` : 'Tutto sopra la soglia';
   $('inventory-list').innerHTML = [...db.inventory].sort((a, b) => low(b) - low(a)).map((p) => `
     <div class="row">
       <div class="row-main">
-        <div class="row-title"><strong>${esc(p.name)}</strong>${low(p) ? '<span class="badge badge-danger">Da riordinare</span>' : ''}</div>
+        <div class="row-title"><strong>${esc(p.name)}</strong>${low(p) ? '<span class="badge badge-danger">Sotto scorta</span>' : ''}</div>
         <span class="row-sub">${esc(p.cat)}, soglia minima ${Number(p.min)}</span>
       </div>
       <div class="row-actions">

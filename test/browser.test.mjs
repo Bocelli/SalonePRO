@@ -51,7 +51,7 @@ test('login, guided setup, agenda', async () => {
   await admin.getByRole('button', { name: 'Entra' }).click();
   await admin.getByRole('button', { name: 'Lo faccio dopo' }).click(); // a new salon starts with the guided setup
   await admin.locator('#ob-modal').waitFor({ state: 'hidden' });
-  assert.match(await admin.textContent('#wl-hello'), /^Buon/);
+  assert.equal(await admin.textContent('#wl-kicker'), 'Oggi in salone');
   await admin.locator('#agenda-list', { hasText: 'Nessun appuntamento' }).waitFor();
   assert.deepEqual(await missingActions(admin, adminFiles), []);
 });
@@ -107,7 +107,7 @@ test('public booking and confirmation', async () => {
   await page.fill('#c-name', 'Lucia Prova');
   await page.fill('#c-phone', '333 222 3333');
   await page.check('#c-gdpr');
-  await page.locator('.book-inline').getByRole('button', { name: 'Prenota' }).click();
+  await page.locator('.desk-bar').getByRole('button', { name: 'Prenota' }).click();
   await page.locator('#done-modal').waitFor();
   assert.match(await page.textContent('#done-text'), /Grazie Lucia Prova/);
   assert.match(await page.getAttribute('#btn-google-cal', 'href'), /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);

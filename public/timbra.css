@@ -28,7 +28,7 @@ body.stamp-page {
   border: 1px solid var(--border);
   border-radius: var(--r-surface);
   box-shadow: var(--shadow);
-  padding: 24px 22px;
+  padding: 24px 24px;
 }
 
 .stamp-brand {
@@ -42,10 +42,10 @@ body.stamp-page {
 }
 .stamp-title {
   font-size: 1.28rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -.01em;
   text-align: center;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 .stamp-card .muted { text-align: center; }
 
@@ -53,7 +53,7 @@ body.stamp-page {
 .stamp-box {
   background: var(--surface-2);
   border-radius: var(--r-control);
-  padding: 12px 14px;
+  padding: 12px 16px;
   text-align: center;
   margin-bottom: 16px;
 }
@@ -61,7 +61,7 @@ body.stamp-page {
 .stamp-box span { display: block; font-size: .84rem; color: var(--muted); margin-top: 2px; }
 
 /* Il PIN: quattro caselle uguali, cifre al centro */
-.pin-field { margin-top: 18px; }
+.pin-field { margin-top: 20px; }
 .pin-label {
   display: block;
   font-size: .82rem;
@@ -70,7 +70,7 @@ body.stamp-page {
   text-align: center;
   margin-bottom: 8px;
 }
-.pin-row { display: flex; gap: 10px; }
+.pin-row { display: flex; gap: 12px; }
 .pin-row input {
   flex: 1 1 0;
   min-width: 0;
@@ -91,7 +91,7 @@ body.stamp-page {
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
 /* I pulsanti restano quelli dell'app: testo al centro, sempre */
-.btn-block { width: 100%; margin-top: 18px; }
+.btn-block { width: 100%; margin-top: 20px; }
 .stamp-note {
   margin-top: 16px;
   padding-left: 12px;
@@ -101,7 +101,7 @@ body.stamp-page {
   line-height: 1.45;
 }
 .stamp-error {
-  margin-top: 14px;
+  margin-top: 16px;
   font-size: .86rem;
   color: var(--danger);
   text-align: center;
@@ -112,7 +112,7 @@ body.stamp-page {
 .ok-circle {
   width: 72px;
   height: 72px;
-  margin: 4px auto 14px;
+  margin: 4px auto 16px;
   border-radius: 50%;
   background: var(--ok-soft);
   color: var(--ok);
@@ -121,7 +121,7 @@ body.stamp-page {
   justify-content: center;
 }
 .ok-circle svg { width: 34px; height: 34px; }
-.stamp-count { font-size: 1.22rem; font-weight: 650; text-align: center; }
+.stamp-count { font-size: 1.22rem; font-weight: 600; text-align: center; }
 .stamp-left { font-size: .88rem; color: var(--muted); text-align: center; margin-top: 4px; margin-bottom: 16px; }
 
 @media (max-width: 359px) {

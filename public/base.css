@@ -66,7 +66,8 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -.015em; font-weight: 650; }
+h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -.015em; font-weight: 600; }
+strong, b { font-weight: 600; }
 a { color: var(--accent-text); }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
@@ -74,7 +75,7 @@ a { color: var(--accent-text); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Form controls */
-.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .field > label, .label { font-size: .84rem; font-weight: 600; color: var(--muted); }
 .field .hint { font-size: .8rem; color: var(--muted); }
 input, select, textarea {
@@ -84,7 +85,7 @@ input, select, textarea {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-control);
-  padding: 10px 12px;
+  padding: 8px 12px;
   width: 100%;
   min-height: 44px;
   transition: border-color .16s var(--ease), box-shadow .16s var(--ease);
@@ -152,7 +153,7 @@ input[type="checkbox"]:focus-visible { box-shadow: none; outline: 2px solid var(
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   font-size: .76rem;
   font-weight: 600;
@@ -187,8 +188,8 @@ input[type="checkbox"]:focus-visible { box-shadow: none; outline: 2px solid var(
   padding: 24px;
   animation: rise .26s var(--ease);
 }
-.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
-.modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
 @media (max-width: 640px) {
   .modal-backdrop { padding: 0; align-items: flex-end; }
   .modal { border-radius: var(--r-surface) var(--r-surface) 0 0; max-height: 92dvh; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
@@ -197,7 +198,7 @@ input[type="checkbox"]:focus-visible { box-shadow: none; outline: 2px solid var(
 
 /* Tema: Auto, Chiaro, Scuro */
 .theme-pick { display: inline-flex; gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; }
-.theme-pick button { font: inherit; font-size: .82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 10px; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
+.theme-pick button { font: inherit; font-size: .82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 12px; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
 .theme-pick button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(24 24 27 / .12); }
 .theme-pick button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
@@ -218,7 +219,7 @@ input[type="checkbox"]:focus-visible { box-shadow: none; outline: 2px solid var(
   border-radius: var(--r-control);
   background: var(--text);
   color: var(--bg);
-  font-weight: 550;
+  font-weight: 500;
   font-size: .92rem;
   box-shadow: var(--shadow);
   transition: opacity .2s var(--ease), transform .2s var(--ease);
