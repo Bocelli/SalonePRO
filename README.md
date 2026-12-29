@@ -37,9 +37,9 @@ Salone PRO nasce da un gestionale in un singolo file HTML che salvava tutto nel 
 ## Funzioni
 
 **Agenda**
-- In cima il riepilogo di oggi: saluto, appuntamenti e incasso previsto, chi è in poltrona e chi arriva dopo (tra quanto), clienti da richiamare e prodotti da riordinare.
-- Vista Giorno, Settimana e Mese, con numero di appuntamenti e incasso del periodo.
-- Promemoria delle clienti di oggi, domani e dopodomani da avvisare, con stato "Avvisata".
+- In cima una riga sola su oggi: chi è in poltrona adesso e chi arriva dopo (con quanto manca), più i pulsanti "N clienti da richiamare" e "N prodotti sotto scorta" quando ce ne sono.
+- Vista Giorno, Settimana e Mese, con numero di appuntamenti e incasso (previsto, della settimana o del mese) sempre in vista.
+- Promemoria delle clienti di oggi, domani e dopodomani da avvisare, in un riquadro chiuso in una riga sotto la lista degli appuntamenti: si apre con "Mostra" e ogni cliente si segna come "Avvisata" o "Da riavvisare".
 - Durata dei servizi, orari di fine calcolati e avviso degli appuntamenti sovrapposti.
 - Pausa pranzo, ferie e festivi visibili in agenda e bloccati sulla pagina di prenotazione.
 - Appuntamenti nel calendario del telefono (Google Calendar, quindi Android) con un link privato in formato iCalendar.
@@ -51,10 +51,11 @@ Salone PRO nasce da un gestionale in un singolo file HTML che salvava tutto nel 
 - Selezione multipla ed eliminazione in blocco, con il filtro "Senza telefono" per fare pulizia.
 - Lista "Da richiamare": chi non viene da N settimane e non ha appuntamenti, con messaggio WhatsApp già scritto.
 - Listino a cartelle (PIEGA, TAGLIO, COLORE...) da creare, rinominare ed eliminare; servizi modificabili.
-- Magazzino con soglia minima e avviso dei prodotti da riordinare.
+- Magazzino con scorta minima e avviso dei prodotti sotto scorta.
 
 **Prenotazione online**
 - Le clienti scelgono servizi, giorno e orario: gli orari occupati sono bloccati in base alla durata.
+- Una barra fissa in basso mostra i servizi scelti, il giorno, l'ora e il totale, con il pulsante Prenota: c'è su telefono e su computer.
 - Giorni di chiusura, pausa pranzo, ferie, orari e intervallo degli slot si impostano dal gestionale.
 - Nella conferma la cliente aggiunge l'appuntamento al suo calendario: Calendario Google (link ufficiale "aggiungi a Google Calendar") oppure il file .ics, che si apre nel Calendario su iPhone, nel Calendario Samsung su Android e in Outlook su computer; promemoria 2 ore prima. L'app Google Calendar per Android non importa file .ics, per questo il pulsante Google resta.
 - Ogni prenotazione arriva in agenda con il badge "Web" e, con il gestionale aperto, entro 20 secondi suona un bip con un avviso; due clienti non possono prendere lo stesso orario.
